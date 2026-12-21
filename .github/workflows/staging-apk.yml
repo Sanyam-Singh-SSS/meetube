@@ -1,20 +1,66 @@
-name: Staging APK
+name: Staging ARM64 Release APK
+
 on:
   workflow_dispatch:
+
 jobs:
-  build-staging:
+  build-arm64-release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout with submodules
+        uses: actions/checkout@v4
         with:
           submodules: recursive
-      - uses: actions/setup-java@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
         with:
           java-version: "21"
           distribution: "temurin"
-      - uses: android-actions/setup-android@v4
-      - run: chmod +x gradlew && ./gradlew :mobile:assembleStmobileDebug
-      - uses: actions/upload-artifact@v4
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
         with:
-          name: meetube-staging-debug
-          path: mobile/build/outputs/**/*.apk 
+          packages: "platform-tools"
+
+      - name: Decode keystore and signing config
+        env:
+          SIGNING_KEY_B64: ${{ secrets.SIGNING_KEY || secrets.KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.KEY_STORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS_VAL: ${{ secrets.ALIAS || secrets.KEY_ALIAS }}
+          KEY_PASS_VAL: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$SIGNING_KEY_B64" ]; then
+            echo "::error::Missing SIGNING_KEY or KEYSTORE_BASE64 secret"
+            exit 1
+          fi
+          echo "$SIGNING_KEY_B64" | tr -d '\n\r ' | base64 -d > "$RUNNER_TEMP/release.jks"
+          cat <<EOF > release.properties
+          storeFile=$RUNNER_TEMP/release.jks
+          storePassword=$STORE_PASS
+          keyAlias=$KEY_ALIAS_VAL
+          keyPassword=$KEY_PASS_VAL
+          EOF
+
+      - name: Build arm64-v8a Release APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :mobile:assembleStmobileRelease \
+            -Pandroid.injected.abi=arm64-v8a \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/release.jks" \
+            -Pandroid.injected.signing.store.password="${{ secrets.KEY_STORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}" \
+            -Pandroid.injected.signing.key.alias="${{ secrets.ALIAS || secrets.KEY_ALIAS }}" \
+            -Pandroid.injected.signing.key.password="${{ secrets.KEY_PASSWORD }}"
+
+      - name: Collect APKs
+        run: |
+          mkdir -p dist
+          find mobile/build/outputs -type f -name "*.apk" -exec cp {} dist/ \;
+          ls -lh dist/
+
+      - name: Upload arm64 APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: meetube-staging-arm64-release
+          path: dist/*.apk
+          if-no-files-found: error 
