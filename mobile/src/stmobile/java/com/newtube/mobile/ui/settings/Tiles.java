@@ -1147,8 +1147,6 @@ public final class Tiles {
                 }
                 case M3E_DYNAMIC: {
                     // Four expressive Material You tonal swatch circles in a soft pill.
-                    float cx = b.centerX();
-                    float cy = b.centerY();
                     float r = h * 0.17f;
                     mPaint.setStyle(Paint.Style.FILL);
                     mPaint.setColor(ACCENT);
