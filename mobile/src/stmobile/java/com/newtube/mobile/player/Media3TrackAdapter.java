@@ -951,7 +951,7 @@ public class Media3TrackAdapter {
     // Matching
     // ---------------------------------------------------------------------------------
 
-    private static class TrackLocation {
+    static class TrackLocation {
         final Tracks.Group group;
         final int trackIndex;
 
