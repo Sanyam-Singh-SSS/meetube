@@ -13081,6 +13081,18 @@ public class MobilePlaybackActivity extends MobileActivity
         });
     }
 
+    private static boolean matchesMime(FormatItem item, String preferredMime) {
+        com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.track.MediaTrack track = item.getTrack();
+        if (track == null || track.format == null) {
+            return false;
+        }
+        String mime = androidx.media3.common.MimeTypes.getMediaMimeType(track.format.codecs);
+        if (mime == null) {
+            mime = track.format.sampleMimeType;
+        }
+        return preferredMime.equals(mime);
+    }
+
     /**
      * Shows the active Auto constraints (e.g. {@code ≤1080p@60 · H.264 · force}) beside the Auto row
      * when Settings > Video quality > Codec and bitrate is on, making it obvious if a temp/error-fixer
@@ -16889,6 +16901,19 @@ public class MobilePlaybackActivity extends MobileActivity
         private static String fingerprint(byte[] value) {
             try {
                 java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+                byte[] hash = digest.digest(value);
+                StringBuilder result = new StringBuilder(10);
+                for (int i = 0; i < 5; i++) {
+                    result.append(String.format(Locale.US, "%02x", hash[i] & 0xff));
+                }
+                return result.toString();
+            } catch (java.security.NoSuchAlgorithmException e) {
+                return Integer.toHexString(java.util.Arrays.hashCode(value));
+            }
+        }
+    }
+}
+ty.MessageDigest.getInstance("SHA-256");
                 byte[] hash = digest.digest(value);
                 StringBuilder result = new StringBuilder(10);
                 for (int i = 0; i < 5; i++) {

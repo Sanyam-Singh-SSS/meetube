@@ -49,7 +49,7 @@ public final class VideoCodec {
     }
 
     /** media3's mime for a pick; null for Auto. */
-    static String mime(int codec) {
+    public static String mime(int codec) {
         switch (codec) {
             case AV1:
                 return androidx.media3.common.MimeTypes.VIDEO_AV1;
