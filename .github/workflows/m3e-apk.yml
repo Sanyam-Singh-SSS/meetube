@@ -1,0 +1,87 @@
+name: Build M3 Expressive ARM64 APK
+
+on:
+  push:
+    branches:
+      - feat/m3-expressive
+
+permissions:
+  contents: write
+
+jobs:
+  build-arm64-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: "gradle"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+
+      - name: Decode keystore and signing config
+        env:
+          SIGNING_KEY_B64: ${{ secrets.SIGNING_KEY || secrets.KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.KEY_STORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS_VAL: ${{ secrets.ALIAS || secrets.KEY_ALIAS }}
+          KEY_PASS_VAL: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$SIGNING_KEY_B64" ]; then
+            echo "::error::Missing SIGNING_KEY or KEYSTORE_BASE64 secret"
+            exit 1
+          fi
+          echo "$SIGNING_KEY_B64" | tr -d '\n\r ' | base64 -d > "$RUNNER_TEMP/release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/release.jks"
+            echo "storePassword=$STORE_PASS"
+            echo "keyAlias=$KEY_ALIAS_VAL"
+            echo "keyPassword=$KEY_PASS_VAL"
+          } > keystore.properties
+
+      - name: Build ARM64 Release APK
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :mobile:assembleStmobileRelease
+
+      - name: Collect ARM64 APK
+        run: |
+          mkdir -p dist
+          cp mobile/build/outputs/renamed_apks/stmobileRelease/*arm64-v8a*.apk dist/
+          ls -lh dist/
+
+      - name: Upload ARM64 APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: meetube-m3e-arm64-release
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Publish M3 Expressive prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: m3e-arm64-preview
+        run: |
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          cat <<'EOF' > notes.md
+          ### MeeTube — Material 3 Expressive Preview (`arm64-v8a`)
+
+          Signed release APK built from branch `feat/m3-expressive`.
+          - Adds **Settings → Customize → Theme and colours → Material 3 Expressive** (plus **Dynamic color (Material You)** on Android 12+).
+          - Keeps Liquid glass intact as the default when toggled off.
+          - When M3E is enabled, replaces live blur/AGSL refraction/`PixelCopy` sheets/software shadows with solid tonal M3 Expressive containers, hardware ripples, `52×32dp` M3E switches, `16dp` M3E sliders with vertical handle, `secondaryContainer` chip track, and floating pill nav bar using official Material 1.14.0 spring physics.
+          EOF
+          gh release create "$TAG" dist/*.apk \
+            --prerelease \
+            --title "MeeTube Material 3 Expressive Preview (arm64-v8a)" \
+            --notes-file notes.md \
+            --target "$GITHUB_SHA"
