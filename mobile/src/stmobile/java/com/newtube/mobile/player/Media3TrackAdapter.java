@@ -352,14 +352,21 @@ public class Media3TrackAdapter {
             if (rung2 != rung1) {
                 return rung2 - rung1;
             }
-            if (item2.getFrameRate() != item1.getFrameRate()) {
-                return Float.compare(item2.getFrameRate(), item1.getFrameRate());
+            // Group 24/25/29.97/30 fps and 50/59.94/60 fps into the same bands the Quality sheet uses,
+            // so the preferred codec always wins within a rung label (e.g. 720p H.264 29.97 over AV1 30).
+            boolean highFps1 = item1.getFrameRate() > 40;
+            boolean highFps2 = item2.getFrameRate() > 40;
+            if (highFps2 != highFps1) {
+                return Boolean.compare(highFps2, highFps1);
             }
             MediaTrack track1 = item1.getTrack();
             MediaTrack track2 = item2.getTrack();
             int codec = Integer.compare(codecWeight(track2), codecWeight(track1));
             if (codec != 0) {
                 return codec;
+            }
+            if (item2.getFrameRate() != item1.getFrameRate()) {
+                return Float.compare(item2.getFrameRate(), item1.getFrameRate());
             }
             int bitrate1 = track1 != null && track1.format != null ? track1.format.bitrate : -1;
             int bitrate2 = track2 != null && track2.format != null ? track2.format.bitrate : -1;
@@ -406,16 +413,18 @@ public class Media3TrackAdapter {
 
         if (isAutoTarget(item)) {
             builder.clearOverridesOfType(C.TRACK_TYPE_VIDEO);
-            // A square ceiling: the preset's class in either orientation (see VideoRung).
-            int ceiling = VideoRung.ceilingSide(VideoRung.classHeight(item.getWidth(), item.getHeight()));
-            builder.setMaxVideoSize(ceiling, ceiling);
-            builder.setMaxVideoFrameRate(item.getFrameRate() > 0 ? Math.round(item.getFrameRate()) + 1 : Integer.MAX_VALUE);
+            int targetClass = VideoRung.classHeight(item.getWidth(), item.getHeight());
             // Soft preference; media3 falls back to whatever the stream actually has.
             MediaTrack track = item.getTrack();
             String codec = track != null && track.format != null ? track.format.codecs : null;
             // MEETUBE(issue #501): the Preferred codec setting over the preset's own.
             String preferred = VideoCodec.mime(VideoCodec.sCodec);
-            builder.setPreferredVideoMimeTypes(preferred != null ? new String[]{preferred} : mimeTypesForCodec(codec));
+            String[] preferredMimes = preferred != null ? new String[]{preferred} : mimeTypesForCodec(codec);
+            int[] maxSize = resolveMaxVideoSize(mTracks, targetClass);
+            int ceiling = Math.max(VideoRung.ceilingSide(targetClass), Math.max(maxSize[0], maxSize[1]));
+            builder.setMaxVideoSize(maxSize[0], maxSize[1]);
+            builder.setMaxVideoFrameRate(resolveMaxFrameRate(mTracks, item, targetClass, maxSize[0], maxSize[1], preferred));
+            builder.setPreferredVideoMimeTypes(preferredMimes);
             // Fixed on the best track under the ceiling, no adapting (and so no viewport cap either).
             builder.setForceHighestSupportedBitrate(sForceQuality);
             TrackSelectionOverride hdr = hdrOverride(ceiling);
@@ -438,6 +447,120 @@ public class Media3TrackAdapter {
         }
 
         mTrackSelector.setParameters(builder);
+    }
+
+    /**
+     * Expands the square {@link VideoRung#ceilingSide(int)} box when the loaded manifest contains
+     * non-16:9 tracks (e.g. 9:19.5 Shorts at 720x1560 or ultrawide 1680x720) classified inside
+     * {@code targetClass}, provided doing so does not admit any supported track from a higher rung.
+     */
+    static int[] resolveMaxVideoSize(Tracks tracks, int targetClass) {
+        if (targetClass <= 0) {
+            return new int[]{Integer.MAX_VALUE, Integer.MAX_VALUE};
+        }
+        int base = VideoRung.ceilingSide(targetClass);
+        int candW = base;
+        int candH = base;
+        for (Tracks.Group group : tracks.getGroups()) {
+            if (group.getType() != C.TRACK_TYPE_VIDEO) {
+                continue;
+            }
+            for (int i = 0; i < group.length; i++) {
+                if (!group.isTrackSupported(i)) {
+                    continue;
+                }
+                androidx.media3.common.Format f = group.getTrackFormat(i);
+                if (f.width <= 0 || f.height <= 0) {
+                    continue;
+                }
+                int rung = VideoRung.classHeight(f.width, f.height);
+                if (rung > 0 && rung <= targetClass) {
+                    if (f.width > candW) {
+                        candW = f.width;
+                    }
+                    if (f.height > candH) {
+                        candH = f.height;
+                    }
+                }
+            }
+        }
+        if (candW == base && candH == base) {
+            return new int[]{base, base};
+        }
+        // Only adopt the expanded box if it cannot accidentally admit a track above targetClass.
+        for (Tracks.Group group : tracks.getGroups()) {
+            if (group.getType() != C.TRACK_TYPE_VIDEO) {
+                continue;
+            }
+            for (int i = 0; i < group.length; i++) {
+                if (!group.isTrackSupported(i)) {
+                    continue;
+                }
+                androidx.media3.common.Format f = group.getTrackFormat(i);
+                if (f.width <= 0 || f.height <= 0) {
+                    continue;
+                }
+                if (VideoRung.classHeight(f.width, f.height) > targetClass
+                        && f.width <= candW && f.height <= candH) {
+                    return new int[]{base, base};
+                }
+            }
+        }
+        return new int[]{candW, candH};
+    }
+
+    /**
+     * Computes the max frame rate constraint for an Auto preset. Built-in non-preset defaults
+     * (such as VIDEO_HD_AVC_30 on devices without hardware VP9) do not cap at 30fps, and explicit
+     * 30fps presets relax the cap when the target rung (in the preferred codec when present) only
+     * exists above 30fps — avoiding silent drops to 480p.
+     */
+    static int resolveMaxFrameRate(Tracks tracks, FormatItem item, int targetClass,
+            int maxW, int maxH, @Nullable String preferredMime) {
+        if (!item.isPreset() || item.getFrameRate() <= 0) {
+            return Integer.MAX_VALUE;
+        }
+        int limit = Math.round(item.getFrameRate()) + 1;
+        boolean sawPreferredAtRung = false;
+        boolean sawPreferredWithinLimit = false;
+        boolean sawAnyAtRung = false;
+        boolean sawAnyWithinLimit = false;
+        for (Tracks.Group group : tracks.getGroups()) {
+            if (group.getType() != C.TRACK_TYPE_VIDEO) {
+                continue;
+            }
+            for (int i = 0; i < group.length; i++) {
+                if (!group.isTrackSupported(i)) {
+                    continue;
+                }
+                androidx.media3.common.Format f = group.getTrackFormat(i);
+                if (f.width <= 0 || f.height <= 0 || f.width > maxW || f.height > maxH) {
+                    continue;
+                }
+                if (targetClass > 0 && VideoRung.classHeight(f.width, f.height) != targetClass) {
+                    continue;
+                }
+                boolean within = f.frameRate <= 0 || f.frameRate <= limit;
+                sawAnyAtRung = true;
+                if (within) {
+                    sawAnyWithinLimit = true;
+                }
+                if (preferredMime != null
+                        && preferredMime.equals(androidx.media3.common.MimeTypes.getMediaMimeType(f.codecs))) {
+                    sawPreferredAtRung = true;
+                    if (within) {
+                        sawPreferredWithinLimit = true;
+                    }
+                }
+            }
+        }
+        if (sawPreferredAtRung && !sawPreferredWithinLimit) {
+            return Integer.MAX_VALUE;
+        }
+        if (!sawPreferredAtRung && sawAnyAtRung && !sawAnyWithinLimit) {
+            return Integer.MAX_VALUE;
+        }
+        return limit;
     }
 
     private void applyAudioTarget(FormatItem item) {

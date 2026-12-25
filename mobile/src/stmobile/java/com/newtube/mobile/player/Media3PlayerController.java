@@ -1366,7 +1366,6 @@ public class Media3PlayerController implements Player.Listener {
             }
             mPlayer.stop();
             mPlayer.clearMediaItems();
-            mPlayer.clearVideoSurface();
             mPlayer.release();
             mPlayer = null;
             if (sCurrent == this) sCurrent = null;

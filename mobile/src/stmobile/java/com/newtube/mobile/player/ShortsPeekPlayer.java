@@ -40,6 +40,8 @@ public final class ShortsPeekPlayer {
     private final TextureView mView;
     private final Listener mListener;
     @Nullable private ExoPlayer mPlayer;
+    @Nullable private android.graphics.SurfaceTexture mTexture;
+    @Nullable private android.view.Surface mSurface;
     @Nullable private String mVideoId;
     private boolean mHasFrame;
     private int mGeneration;
@@ -52,6 +54,46 @@ public final class ShortsPeekPlayer {
         mView = view;
         mListener = listener;
         mView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> applyTransform());
+        mView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
+            @Override
+            public void onSurfaceTextureAvailable(@NonNull android.graphics.SurfaceTexture texture, int width, int height) {
+                if (mTexture == null) {
+                    mTexture = texture;
+                    mSurface = new android.view.Surface(texture);
+                    if (mPlayer != null) {
+                        mPlayer.setVideoSurface(mSurface);
+                    }
+                } else if (texture != mTexture) {
+                    mView.setSurfaceTexture(mTexture);
+                    texture.release();
+                }
+            }
+
+            @Override
+            public void onSurfaceTextureSizeChanged(@NonNull android.graphics.SurfaceTexture texture, int width, int height) {
+            }
+
+            @Override
+            public boolean onSurfaceTextureDestroyed(@NonNull android.graphics.SurfaceTexture texture) {
+                return texture != mTexture;
+            }
+
+            @Override
+            public void onSurfaceTextureUpdated(@NonNull android.graphics.SurfaceTexture texture) {
+            }
+        });
+        mView.addOnAttachStateChangeListener(new android.view.View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(@NonNull android.view.View v) {
+                if (mTexture != null && mView.getSurfaceTexture() == null) {
+                    mView.setSurfaceTexture(mTexture);
+                }
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(@NonNull android.view.View v) {
+            }
+        });
     }
 
     /** Decode {@code formatInfo}'s first frame into the peek (replacing whatever it held). */
@@ -104,7 +146,7 @@ public final class ShortsPeekPlayer {
 
     private boolean mTop;
 
-    /** Frees the decoder; the next {@link #prepare} builds a new player. */
+    /** Frees the decoder; the next {@link #prepare} builds a new player reusing the texture. */
     public void release() {
         mGeneration++;
         mVideoId = null;
@@ -128,7 +170,15 @@ public final class ShortsPeekPlayer {
                             .setBufferDurationsMs(1000, 1000, 500, 500).build())
                     .build();
             mPlayer.setPlayWhenReady(false); // paused: ready means the first frame is on the texture
-            mPlayer.setVideoTextureView(mView);
+            if (mSurface != null) {
+                mPlayer.setVideoSurface(mSurface);
+            } else if (mView.isAvailable()) {
+                mTexture = mView.getSurfaceTexture();
+                if (mTexture != null) {
+                    mSurface = new android.view.Surface(mTexture);
+                    mPlayer.setVideoSurface(mSurface);
+                }
+            }
             mPlayer.addListener(new Player.Listener() {
                 @Override
                 public void onRenderedFirstFrame() {

@@ -26,4 +26,43 @@ public final class VideoRenderer {
     public static void set(Context context, int renderer) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY, renderer).apply();
     }
+
+    private static volatile Boolean sLegacyOmxQcom;
+
+    /**
+     * True on devices whose hardware video decoder uses legacy Qualcomm OMX ({@code OMX.qcom.video.decoder.*}).
+     * On such stacks (e.g. Android 17 custom ROMs on SD439), calling {@code MediaCodec.setOutputSurface()}
+     * to swap between TextureView and SurfaceView mid-playback can trigger a BufferQueue generation
+     * mismatch and freeze the device for seconds.
+     */
+    public static boolean hasLegacyOmxQcomDecoder() {
+        Boolean cached = sLegacyOmxQcom;
+        if (cached != null) {
+            return cached;
+        }
+        boolean found = false;
+        try {
+            android.media.MediaCodecInfo[] infos =
+                    new android.media.MediaCodecList(android.media.MediaCodecList.ALL_CODECS).getCodecInfos();
+            for (android.media.MediaCodecInfo info : infos) {
+                if (info.isEncoder()) {
+                    continue;
+                }
+                String name = info.getName();
+                if (name != null && name.toLowerCase(java.util.Locale.ROOT).startsWith("omx.qcom.video.decoder.")) {
+                    found = true;
+                    break;
+                }
+            }
+        } catch (Throwable ignored) {
+            found = false;
+        }
+        sLegacyOmxQcom = found;
+        return found;
+    }
+
+    /** Test hook to override legacy OMX detection cleanly. */
+    static void setLegacyOmxQcomForTesting(Boolean value) {
+        sLegacyOmxQcom = value;
+    }
 }

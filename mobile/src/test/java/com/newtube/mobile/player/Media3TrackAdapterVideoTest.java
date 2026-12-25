@@ -178,4 +178,67 @@ public class Media3TrackAdapterVideoTest {
         adapter.selectFormat(pick);
         assertEquals("315", videoOverride().id);
     }
+
+    @Test
+    public void preferredCodecWinsWithinSameFpsBandDespiteHigherFractionalFps() {
+        Tracks mixed = tracks(
+                video("398", "av01.0.05M.08", 720, 30.0f, 1_100_000),
+                video("136", "avc1.4d401f", 720, 29.97f, 1_500_000));
+        try {
+            VideoCodec.sCodec = VideoCodec.H264;
+            adapter.onTracksChanged(mixed);
+            assertEquals("136", adapter.getFormats(TrackSelectorManager.RENDERER_INDEX_VIDEO).get(0).getFormatId());
+        } finally {
+            VideoCodec.sCodec = VideoCodec.AUTO;
+        }
+    }
+
+    @Test
+    public void resolveMaxVideoSizeFitsTallShortsWithoutAdmittingHigherRung() {
+        Format short480 = new Format.Builder().setId("135").setSampleMimeType(MimeTypes.VIDEO_H264)
+                .setCodecs("avc1.4d401f").setWidth(480).setHeight(1014).setFrameRate(30).build();
+        Format short720 = new Format.Builder().setId("136").setSampleMimeType(MimeTypes.VIDEO_H264)
+                .setCodecs("avc1.4d401f").setWidth(720).setHeight(1520).setFrameRate(30).build();
+        Format short1080 = new Format.Builder().setId("137").setSampleMimeType(MimeTypes.VIDEO_H264)
+                .setCodecs("avc1.640028").setWidth(1080).setHeight(2280).setFrameRate(30).build();
+
+        int[] maxSize = Media3TrackAdapter.resolveMaxVideoSize(tracks(short480, short720, short1080), 720);
+        assertEquals(1280, maxSize[0]);
+        assertEquals(1520, maxSize[1]);
+    }
+
+    @Test
+    public void resolveMaxVideoSizeFitsUltrawideWithoutAdmittingHigherRung() {
+        Format wide480 = new Format.Builder().setId("135").setSampleMimeType(MimeTypes.VIDEO_H264)
+                .setCodecs("avc1.4d401f").setWidth(1120).setHeight(480).setFrameRate(30).build();
+        Format wide720 = new Format.Builder().setId("136").setSampleMimeType(MimeTypes.VIDEO_H264)
+                .setCodecs("avc1.4d401f").setWidth(1680).setHeight(720).setFrameRate(30).build();
+        Format wide1080 = new Format.Builder().setId("137").setSampleMimeType(MimeTypes.VIDEO_H264)
+                .setCodecs("avc1.640028").setWidth(2520).setHeight(1080).setFrameRate(30).build();
+
+        int[] maxSize = Media3TrackAdapter.resolveMaxVideoSize(tracks(wide480, wide720, wide1080), 720);
+        assertEquals(1680, maxSize[0]);
+        assertEquals(1280, maxSize[1]);
+    }
+
+    @Test
+    public void resolveMaxFrameRateRelaxesNonPresetDefaultAndPreferredCodec60fpsOnly() {
+        Format av1_720_30 = video("398", "av01.0.05M.08", 720, 30, 1_000_000);
+        Format avc_720_60 = video("298", "avc1.4d4020", 720, 60, 2_400_000);
+        Format avc_480_30 = video("135", "avc1.4d401e", 480, 30, 800_000);
+        Tracks t = tracks(av1_720_30, avc_720_60, avc_480_30);
+
+        // Non-preset default (e.g. VIDEO_HD_AVC_30) never hard-caps at 30fps.
+        assertEquals(Integer.MAX_VALUE, Media3TrackAdapter.resolveMaxFrameRate(
+                t, FormatItem.VIDEO_HD_AVC_30, 720, 1280, 1280, MimeTypes.VIDEO_H264));
+
+        // Explicit 720p30 preset relaxes when preferred codec (H.264) only exists at 720p60.
+        FormatItem preset720p30 = new FormatItem.VideoPreset("720p 30fps avc", "1280,720,30,avc").format;
+        assertEquals(Integer.MAX_VALUE, Media3TrackAdapter.resolveMaxFrameRate(
+                t, preset720p30, 720, 1280, 1280, MimeTypes.VIDEO_H264));
+
+        // Without preferred codec restriction, 720p30 AV1 satisfies the 30fps cap.
+        assertEquals(31, Media3TrackAdapter.resolveMaxFrameRate(
+                t, preset720p30, 720, 1280, 1280, null));
+    }
 }

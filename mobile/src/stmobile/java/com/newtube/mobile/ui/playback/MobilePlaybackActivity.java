@@ -8217,8 +8217,11 @@ public class MobilePlaybackActivity extends MobileActivity
     private boolean mHdrSwapPending;
 
     private void updateHdrOutput() {
-        // Shorts stay on the texture (SDR): the SurfaceView fought the overlay's glass, peek and paging
-        boolean want = mPlayer != null && mHdrTrack && mMorphFraction == 0f && !MiniPlayerBridge.isActive()
+        // Shorts stay on the texture (SDR): the SurfaceView fought the overlay's glass, peek and paging.
+        // Legacy Qualcomm OMX decoders freeze on TextureView <-> SurfaceView swaps (setOutputSurface).
+        boolean avoidSwap = com.newtube.mobile.player.VideoRenderer.get(this) == com.newtube.mobile.player.VideoRenderer.AUTO
+                && com.newtube.mobile.player.VideoRenderer.hasLegacyOmxQcomDecoder();
+        boolean want = mPlayer != null && !avoidSwap && mHdrTrack && mMorphFraction == 0f && !MiniPlayerBridge.isActive()
                 && (mShorts == null || !mShorts.isActive())
                 // a video song draws in MeeTune's own card: taking its picture left it, and the next video, black
                 && !(com.newtube.mobile.ui.meetune.MeeTune.isMusic(getVideo())
@@ -8354,6 +8357,10 @@ public class MobilePlaybackActivity extends MobileActivity
             new androidx.media3.exoplayer.analytics.AnalyticsListener() {
         @Override
         public void onDroppedVideoFrames(@NonNull EventTime eventTime, int droppedFrames, long elapsedMs) {
+            // Legacy Qualcomm OMX decoders freeze on mid-playback TextureView -> SurfaceView swaps.
+            if (com.newtube.mobile.player.VideoRenderer.hasLegacyOmxQcomDecoder()) {
+                return;
+            }
             // ponytail: dropped frames only; a texture that paces frames late without dropping any goes unseen.
             if (!mHighFpsOnTexture || mPlayer == null
                     || !isSlowReport(droppedFrames, elapsedMs, mPlayer.getPlaybackParameters().speed)
@@ -8373,6 +8380,10 @@ public class MobilePlaybackActivity extends MobileActivity
         mHdrVideo = false;
         mSlowReports = 0;
         int renderer = com.newtube.mobile.player.VideoRenderer.get(this); // MEETUBE(issue #740): a pick beats the rules below
+        if (renderer == com.newtube.mobile.player.VideoRenderer.AUTO
+                && com.newtube.mobile.player.VideoRenderer.hasLegacyOmxQcomDecoder()) {
+            return false; // keep the single persistent TextureView surface on legacy OMX.qcom decoders
+        }
         for (androidx.media3.common.Tracks.Group group : tracks.getGroups()) {
             if (group.getType() != androidx.media3.common.C.TRACK_TYPE_VIDEO) {
                 continue;
@@ -13007,7 +13018,11 @@ public class MobilePlaybackActivity extends MobileActivity
         // MEETUBE(quality): neither row writes the Settings quality - a pick here is this video's
         // only, and the next video opens at Settings' again. Each also drops the error fixer's
         // session override, which restoreVideoFormat would otherwise re-apply over the pick.
-        addQualityRow(qualityList, getString(R.string.mobile_quality_auto), autoActive, () -> {
+        FormatItem playing = mExoPlayerController != null ? mExoPlayerController.getPlayingVideoFormat() : null;
+        String autoLabel = playing != null && playing.getHeight() > 0
+                ? getString(R.string.mobile_quality_auto_current, qualityLabel(playing))
+                : getString(R.string.mobile_quality_auto);
+        addQualityRow(qualityList, autoLabel, autoActive, () -> {
             // Back to the Settings quality (Auto under its ceiling).
             playerData.setTempVideoFormat(null);
             playerData.setVideoVideoFormat(null, null);

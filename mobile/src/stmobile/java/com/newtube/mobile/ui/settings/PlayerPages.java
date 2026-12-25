@@ -838,9 +838,6 @@ public final class PlayerPages {
 
         List<VideoPreset> caps = new ArrayList<>();
         for (int height : new int[] {2160, 1440, 1080, 720, 480, 360, 240, 144}) {
-            if (height == autoHeight) {
-                continue; // Auto is that cap already
-            }
             VideoPreset preset = bestPreset(height);
             if (preset != null) {
                 caps.add(preset);
