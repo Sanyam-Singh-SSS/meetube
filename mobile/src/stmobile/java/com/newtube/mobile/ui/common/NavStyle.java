@@ -263,24 +263,39 @@ public final class NavStyle {
             base.right = lp.rightMargin;
             bar.setTag(R.id.mobile_nav_style_base, base);
         }
+        boolean m3e = M3Expressive.isOn(context);
         int style = style(context);
         float dp = context.getResources().getDisplayMetrics().density;
         int size = size(context);
         float scale = size / 100f;
 
-        bar.setTint(tint(context, style, base.tint));
-        bar.setBlur(Math.max(0.5f, blur(context))); // a zero blur radius is refused
-        bar.setShape(style == MEETUBE ? Float.NaN : 999 * dp, style != JELLY);
-        bar.setRim(style != GLASSY);
-        nav.setItemBackground(style == JELLY ? null : style == GLASSY ? glassPill(context, dp) : base.pill);
-        // Glassy glass (YTXTube's bar): plain white (black in light) icons; the pill alone marks the tab.
-        android.content.res.ColorStateList plain = style == GLASSY
-                ? android.content.res.ColorStateList.valueOf(ThemeMode.isLight(context) ? 0xFF000000 : 0xFFFFFFFF) : null;
-        nav.setItemIconTintList(plain != null ? plain : base.icons);
-        nav.setItemTextColor(plain != null ? plain : base.text);
-        // The glow may spill past the tabs' row into the bar's padding; the pill's own rounded
-        // outline trims it, not the row's square edges.
-        bar.setClipChildren(style == MEETUBE);
+        if (m3e) {
+            bar.setTint(M3Expressive.surfaceContainerHigh(context));
+            bar.setShape(999 * dp, false);
+            bar.setRim(true);
+            nav.setItemBackground(m3ePill(context, dp));
+            int active = M3Expressive.onSecondaryContainer(context);
+            int inactive = M3Expressive.onSurfaceVariant(context);
+            int[][] states = {new int[] {android.R.attr.state_checked}, new int[0]};
+            android.content.res.ColorStateList tintList = new android.content.res.ColorStateList(states, new int[] {active, inactive});
+            nav.setItemIconTintList(tintList);
+            nav.setItemTextColor(tintList);
+            bar.setClipChildren(true);
+        } else {
+            bar.setTint(tint(context, style, base.tint));
+            bar.setBlur(Math.max(0.5f, blur(context))); // a zero blur radius is refused
+            bar.setShape(style == MEETUBE ? Float.NaN : 999 * dp, style != JELLY);
+            bar.setRim(style != GLASSY);
+            nav.setItemBackground(style == JELLY ? null : style == GLASSY ? glassPill(context, dp) : base.pill);
+            // Glassy glass (YTXTube's bar): plain white (black in light) icons; the pill alone marks the tab.
+            android.content.res.ColorStateList plain = style == GLASSY
+                    ? android.content.res.ColorStateList.valueOf(ThemeMode.isLight(context) ? 0xFF000000 : 0xFFFFFFFF) : null;
+            nav.setItemIconTintList(plain != null ? plain : base.icons);
+            nav.setItemTextColor(plain != null ? plain : base.text);
+            // The glow may spill past the tabs' row into the bar's padding; the pill's own rounded
+            // outline trims it, not the row's square edges.
+            bar.setClipChildren(style == MEETUBE);
+        }
 
         int pad = Math.round(PAD_DP * dp * scale);
         bar.setPadding(pad, pad, pad, pad);
@@ -303,6 +318,20 @@ public final class NavStyle {
             lp.rightMargin = side;
             bar.setLayoutParams(lp);
         }
+    }
+
+    /** M3 Expressive active tab pill: crisp solid secondaryContainer capsule (no stroke, no blur). */
+    private static Drawable m3ePill(Context context, float dp) {
+        android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+        pill.setCornerRadius(999 * dp);
+        pill.setColor(M3Expressive.secondaryContainer(context));
+        int insetH = Math.round(4 * dp);
+        int insetV = Math.round(4 * dp);
+        android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
+        states.addState(new int[] {android.R.attr.state_checked},
+                new android.graphics.drawable.InsetDrawable(pill, insetH, insetV, insetH, insetV));
+        states.addState(new int[0], new android.graphics.drawable.ColorDrawable(0));
+        return states;
     }
 
     /**
@@ -345,6 +374,12 @@ public final class NavStyle {
             base.tint = glass.getTint();
             base.side = glass.getLayoutParams().width;
             glass.setTag(R.id.mobile_nav_style_base, base);
+        }
+        if (M3Expressive.isOn(context)) {
+            glass.setTint(M3Expressive.surfaceContainerHigh(context));
+            glass.setShape(Float.NaN, false);
+            glass.setRim(true);
+            return base;
         }
         int style = style(context);
         glass.setTint(tint(context, style, base.tint));

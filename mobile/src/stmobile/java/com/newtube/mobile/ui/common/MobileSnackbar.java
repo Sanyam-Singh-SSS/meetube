@@ -303,11 +303,13 @@ public final class MobileSnackbar {
         View view = snackbar.getView();
         float density = activity.getResources().getDisplayMetrics().density;
         float pill = PILL_RADIUS_DP * density; // past half the height: drawn as a capsule
+        boolean m3e = M3Expressive.isOn(activity);
         view.setBackgroundTintList(null);
         android.graphics.drawable.GradientDrawable tint = new android.graphics.drawable.GradientDrawable();
         tint.setCornerRadius(pill);
-        tint.setColor(ContextCompat.getColor(activity, R.color.meetube_toast_glass));
-        view.setBackground(tint); // until the page's frosted copy lands
+        tint.setColor(m3e ? M3Expressive.inverseSurface(activity)
+                : ContextCompat.getColor(activity, R.color.meetube_toast_glass));
+        view.setBackground(tint); // solid for M3E; placeholder until the page's frosted copy lands for glass
         view.setElevation(0f);
         view.setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override
@@ -316,12 +318,12 @@ public final class MobileSnackbar {
             }
         });
         view.setClipToOutline(true);
-        int ink = android.graphics.Color.WHITE; // the pill is the same dark frost in both themes
+        int ink = m3e ? M3Expressive.onInverseSurface(activity) : android.graphics.Color.WHITE;
         TextView text = view.findViewById(com.google.android.material.R.id.snackbar_text);
         if (text != null) {
             text.setTextColor(ink);
         }
-        snackbar.setActionTextColor(ink);
+        snackbar.setActionTextColor(m3e ? M3Expressive.inversePrimary(activity) : ink);
         if (activity.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
                 && view.getLayoutParams() instanceof FrameLayout.LayoutParams) {
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) view.getLayoutParams();
@@ -329,7 +331,9 @@ public final class MobileSnackbar {
             lp.gravity = Gravity.BOTTOM | Gravity.END;
             view.setLayoutParams(lp);
         }
-        SheetGlass.frost(view, activity.getWindow(), pill, ContextCompat.getColor(activity, R.color.meetube_toast_glass));
+        if (!m3e) {
+            SheetGlass.frost(view, activity.getWindow(), pill, ContextCompat.getColor(activity, R.color.meetube_toast_glass));
+        }
     }
 
     private static final int PILL_RADIUS_DP = 64;

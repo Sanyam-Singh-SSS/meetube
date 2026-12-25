@@ -91,6 +91,9 @@ public final class NavBloom extends Drawable {
 
     /** Until the user picks one: the accent (red) in the light theme, the plain white in the dark. */
     public static int mode(Context context) {
+        if (com.newtube.mobile.ui.common.M3Expressive.isOn(context)) {
+            return MODE_OFF; // M3E uses the crisp secondaryContainer active pill indicator instead
+        }
         if (sMode == -1) {
             sMode = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_MODE, UNSET);
         }

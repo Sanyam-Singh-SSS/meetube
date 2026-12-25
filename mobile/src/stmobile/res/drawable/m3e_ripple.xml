@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUBE(m3 expressive): hardware ripple replacing glass_press when M3 Expressive mode is on. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/m3e_ripple">
+    <item android:id="@android:id/mask">
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/white" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+</ripple>

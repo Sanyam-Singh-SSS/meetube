@@ -218,6 +218,10 @@
     <string name="mobile_settings_24_hour_summary">For the start times of premieres and live streams</string>
     <string name="mobile_settings_liquid_glass">Liquid glass</string>
     <string name="mobile_settings_liquid_glass_summary">Lens, light and grain on the glass bars. Off: a plain frosted blur that is easier on the battery</string>
+    <string name="mobile_settings_m3e">Material 3 Expressive</string>
+    <string name="mobile_settings_m3e_summary">Tonal surfaces, floating pill nav, expressive switches and sliders, real ripples, and spring motion. Replaces live blur for smoother performance</string>
+    <string name="mobile_settings_m3e_dynamic">Dynamic color (Material You)</string>
+    <string name="mobile_settings_m3e_dynamic_summary">Match accents, pills, and surfaces to your wallpaper (Android 12+)</string>
     <string name="mobile_settings_indian_counts">Lakh and crore counts</string>
     <string name="mobile_settings_indian_counts_summary">Views and likes as 2.5 lakh and 1.2 crore instead of 250K and 12M</string>
 

@@ -80,8 +80,9 @@ public final class NavLens extends View {
     }
 
     public static boolean supported(Context context) {
-        // MEETUBE(nav style): Minimal jelly has no lens, only its spotlight and wobble.
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && Glass.isLiquid(context)
+        // MEETUBE(nav style, m3 expressive): Minimal jelly and M3 Expressive have no refraction lens.
+        return !M3Expressive.isOn(context)
+                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && Glass.isLiquid(context)
                 && NavStyle.style(context) != NavStyle.JELLY;
     }
 

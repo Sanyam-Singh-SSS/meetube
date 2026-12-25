@@ -55,6 +55,11 @@ public class GlassChipTrack extends HorizontalScrollView {
     private final boolean mSimple;
     /** MEETUBE(youtube mode): YouTube's text tabs - no track, no pill, an accent line under the pick. */
     private final boolean mTabs;
+    /** MEETUBE(m3 expressive): tonal secondaryContainer sliding pill, zero lens swell or shadow blur. */
+    private final boolean mM3e;
+    private final int mM3ePill;
+    private final int mM3eOnInk;
+    private final int mM3eRestInk;
     private final int mUnderline;
     private final int mSlop;
     private final Row mRow;
@@ -107,7 +112,11 @@ public class GlassChipTrack extends HorizontalScrollView {
         mDp = getResources().getDisplayMetrics().density;
         mLightTheme = ThemeMode.isLight(context);
         mTabs = YouTubeMode.isOn(context);
-        mSimple = NavLens.lowEnd(context) || mTabs; // no lens, swell or jelly on the tabs
+        mM3e = !mTabs && M3Expressive.isOn(context);
+        mSimple = mM3e || NavLens.lowEnd(context) || mTabs; // no lens, swell or jelly on tabs or M3E
+        mM3ePill = mM3e ? M3Expressive.secondaryContainer(context) : PILL;
+        mM3eOnInk = mM3e ? M3Expressive.onSecondaryContainer(context) : Color.BLACK;
+        mM3eRestInk = mM3e ? M3Expressive.onSurfaceVariant(context) : Color.WHITE;
         TypedValue accent = new TypedValue();
         mUnderline = context.getTheme().resolveAttribute(com.liskovsoft.smartyoutubetv2.tv.R.attr.meetubeAccent, accent, true) ? accent.data : 0xFFFF0033;
         mSlop = ViewConfiguration.get(context).getScaledTouchSlop();
@@ -116,7 +125,7 @@ public class GlassChipTrack extends HorizontalScrollView {
         setOverScrollMode(OVER_SCROLL_NEVER);
         setHorizontalFadingEdgeEnabled(true); // the chips melt away at a side that has more to scroll to
         setFadingEdgeLength(Math.round(28 * mDp));
-        setElevation(mTabs ? 0f : 4 * mDp);
+        setElevation(mTabs || mM3e ? 0f : 4 * mDp);
         setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {
@@ -285,6 +294,15 @@ public class GlassChipTrack extends HorizontalScrollView {
     /** The edge it heads for leads, quick and bouncy; the other trails, so the pill stretches, then snaps back. */
     private void glide(float left, float right) {
         boolean rightward = left > mLeftSpring.getSpring().getFinalPosition();
+        if (mM3e) {
+            M3Expressive.spring(mLeftSpring, left,
+                    rightward ? M3Expressive.DEFAULT_SPATIAL_STIFFNESS : M3Expressive.FAST_SPATIAL_STIFFNESS,
+                    M3Expressive.DEFAULT_SPATIAL_DAMPING);
+            M3Expressive.spring(mRightSpring, right,
+                    rightward ? M3Expressive.FAST_SPATIAL_STIFFNESS : M3Expressive.DEFAULT_SPATIAL_STIFFNESS,
+                    M3Expressive.DEFAULT_SPATIAL_DAMPING);
+            return;
+        }
         GlassSwitch.spring(mLeftSpring, left, rightward ? TRAIL : LEAD);
         GlassSwitch.spring(mRightSpring, right, rightward ? LEAD : TRAIL);
     }
@@ -313,8 +331,8 @@ public class GlassChipTrack extends HorizontalScrollView {
     /** Black on the light pill, white on the glass or the lens. */
     private void recolor() {
         int on = mDragging ? mHover : mSelected;
-        int color = mLightTheme ? Color.BLACK : blend(Color.WHITE, Color.BLACK, pillAlpha());
-        int rest = mLightTheme ? 0xFF3A3A3C : Color.WHITE;
+        int color = mM3e ? mM3eOnInk : (mLightTheme ? Color.BLACK : blend(Color.WHITE, Color.BLACK, pillAlpha()));
+        int rest = mM3e ? mM3eRestInk : (mLightTheme ? 0xFF3A3A3C : Color.WHITE);
         for (int i = 0; i < mRow.getChildCount(); i++) {
             TextView chip = (TextView) mRow.getChildAt(i);
             if (mTabs) { // all in the page's ink, the pick bold over its line
@@ -558,8 +576,10 @@ public class GlassChipTrack extends HorizontalScrollView {
                 }
             } else if (alpha > 0f) {
                 mPaint.setStyle(Paint.Style.FILL);
-                mPaint.setColor(Color.argb(Math.round(Color.alpha(PILL) * alpha), 255, 255, 255));
-                float squash = (bottom - top) * mStretch.getValue() * 0.35f; // thinner as it stretches
+                int pillColor = mM3e ? mM3ePill : PILL;
+                mPaint.setColor(Color.argb(Math.round(Color.alpha(pillColor) * alpha),
+                        Color.red(pillColor), Color.green(pillColor), Color.blue(pillColor)));
+                float squash = mM3e ? 0f : (bottom - top) * mStretch.getValue() * 0.35f; // thinner as it stretches
                 mRect.set(mLeft.getValue(), top + squash, mRight.getValue(), bottom - squash);
                 canvas.drawRoundRect(mRect, mRect.height() / 2f, mRect.height() / 2f, mPaint);
             }

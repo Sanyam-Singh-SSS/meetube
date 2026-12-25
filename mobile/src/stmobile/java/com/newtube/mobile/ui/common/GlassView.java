@@ -195,6 +195,11 @@ public class GlassView extends FrameLayout {
     private final int mMaxWidth;
     /** A top bar on a low-end phone: the near-opaque tint, never the live blur (re-blurring the page each frame). */
     private boolean mTintOnly;
+    /** MEETUBE(m3 expressive): crisp solid tonal container, zero RenderNode/blur/shader/listeners. */
+    private final boolean mM3e;
+    private final boolean mM3eTopBar;
+    private final Paint mM3eStroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mM3eFadePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     /** The frost fades out over this much of the bottom (glassFadeBottom), 0: a hard edge. */
     private int mFadeBottom;
     private final Paint mFadePaint = new Paint();
@@ -230,16 +235,18 @@ public class GlassView extends FrameLayout {
     public GlassView(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
         mDensity = getResources().getDisplayMetrics().density;
+        mM3e = M3Expressive.isOn(context);
         TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.GlassView);
         mCorner = a.getDimension(R.styleable.GlassView_glassCornerRadius, 24 * mDensity);
         mTint = a.getColor(R.styleable.GlassView_glassTint, 0x66121212);
-        mLiquid = a.getBoolean(R.styleable.GlassView_glassLiquid, true) && Glass.isLiquid(context);
+        mLiquid = !mM3e && a.getBoolean(R.styleable.GlassView_glassLiquid, true) && Glass.isLiquid(context);
         mBaseCorner = mCorner;
         mBaseLiquid = mLiquid;
         mOnGlass = a.getBoolean(R.styleable.GlassView_glassOnGlass, false);
         mMaxWidth = a.getDimensionPixelSize(R.styleable.GlassView_glassMaxWidth, 0);
         mFadeBottom = a.getDimensionPixelSize(R.styleable.GlassView_glassFadeBottom, 0);
-        mTintOnly = a.getBoolean(R.styleable.GlassView_glassTopBar, false) && NavLens.lowEnd(context);
+        mM3eTopBar = a.getBoolean(R.styleable.GlassView_glassTopBar, false);
+        mTintOnly = mM3e || (mM3eTopBar && NavLens.lowEnd(context));
         a.recycle();
         mFadePaint.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN));
 
@@ -253,9 +260,15 @@ public class GlassView extends FrameLayout {
         });
         setClipToOutline(true);
 
-        mNoisePaint.setShader(new BitmapShader(noise(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
-        mNoisePaint.setAlpha(NOISE_ALPHA);
-        setUpRim(mRimPaint, mDensity);
+        if (mM3e) {
+            mM3eStroke.setStyle(Paint.Style.STROKE);
+            mM3eStroke.setStrokeWidth(Math.max(1f, mDensity));
+            mM3eStroke.setColor(M3Expressive.outlineVariant(context));
+        } else {
+            mNoisePaint.setShader(new BitmapShader(noise(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
+            mNoisePaint.setAlpha(NOISE_ALPHA);
+            setUpRim(mRimPaint, mDensity);
+        }
     }
 
     /** Kyant's Highlight.Default: a 0.5dp line (stroked 1dp across the edge), softened by 0.25dp. */
@@ -403,7 +416,13 @@ public class GlassView extends FrameLayout {
         mFadeBottom = px;
         int h = getHeight();
         if (px > 0 && h > 0) { // already laid out: the gradient now, not at the next size change
-            mFadePaint.setShader(new LinearGradient(0, h - px, 0, h, 0xFF000000, 0x00000000, Shader.TileMode.CLAMP));
+            if (mM3e) {
+                int base = mM3eTopBar ? M3Expressive.surfaceContainer(getContext())
+                        : M3Expressive.surfaceContainerHigh(getContext());
+                mM3eFadePaint.setShader(new LinearGradient(0, h - px, 0, h, base, base & 0x00FFFFFF, Shader.TileMode.CLAMP));
+            } else {
+                mFadePaint.setShader(new LinearGradient(0, h - px, 0, h, 0xFF000000, 0x00000000, Shader.TileMode.CLAMP));
+            }
         }
         invalidate();
     }
@@ -414,7 +433,13 @@ public class GlassView extends FrameLayout {
         mEffectW = -1;
         mFadeBottom = Math.max(1, getHeight());
         if (getHeight() > 0) {
-            mFadePaint.setShader(fadeUp(getHeight()));
+            if (mM3e) {
+                int base = mM3eTopBar ? M3Expressive.surfaceContainer(getContext())
+                        : M3Expressive.surfaceContainerHigh(getContext());
+                mM3eFadePaint.setShader(new LinearGradient(0, 0, 0, getHeight(), 0x00000000, base, Shader.TileMode.CLAMP));
+            } else {
+                mFadePaint.setShader(fadeUp(getHeight()));
+            }
         }
         invalidate();
     }
@@ -457,7 +482,7 @@ public class GlassView extends FrameLayout {
     /** The page this glass frosts; it must not contain this view. */
     public void setSource(@Nullable GlassSource source) {
         mSource = source;
-        if (source != null && source.node != null && mNode == null) {
+        if (!mM3e && source != null && source.node != null && mNode == null) {
             mNode = new RenderNode("MeeTube glass");
         }
         mRecordedX = Integer.MIN_VALUE;
@@ -475,14 +500,18 @@ public class GlassView extends FrameLayout {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        getViewTreeObserver().addOnPreDrawListener(mTrackPosition);
-        getViewTreeObserver().addOnScrollChangedListener(mTrackScroll);
+        if (!mM3e) {
+            getViewTreeObserver().addOnPreDrawListener(mTrackPosition);
+            getViewTreeObserver().addOnScrollChangedListener(mTrackScroll);
+        }
     }
 
     @Override
     protected void onDetachedFromWindow() {
-        getViewTreeObserver().removeOnPreDrawListener(mTrackPosition);
-        getViewTreeObserver().removeOnScrollChangedListener(mTrackScroll);
+        if (!mM3e) {
+            getViewTreeObserver().removeOnPreDrawListener(mTrackPosition);
+            getViewTreeObserver().removeOnScrollChangedListener(mTrackScroll);
+        }
         super.onDetachedFromWindow();
     }
 
@@ -490,6 +519,16 @@ public class GlassView extends FrameLayout {
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         mRimRect.set(0, 0, w, h);
+        if (mM3e) {
+            if (mFadeBottom > 0 && h > 0) {
+                int base = mM3eTopBar ? M3Expressive.surfaceContainer(getContext())
+                        : M3Expressive.surfaceContainerHigh(getContext());
+                mM3eFadePaint.setShader(mFadeUp
+                        ? new LinearGradient(0, 0, 0, h, 0x00000000, base, Shader.TileMode.CLAMP)
+                        : new LinearGradient(0, h - mFadeBottom, 0, h, base, base & 0x00FFFFFF, Shader.TileMode.CLAMP));
+            }
+            return;
+        }
         // MEETUNE(fold): the mini pill and its two circles resize every frame while the bar folds;
         // compiling a fresh AGSL shader per frame (rim and lens) stuttered. One each, new uniforms.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -511,6 +550,37 @@ public class GlassView extends FrameLayout {
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
         if (!mGlassShown || frostAlpha == 0) {
+            super.onDraw(canvas);
+            return;
+        }
+        if (mM3e) {
+            int w = getWidth();
+            int h = getHeight();
+            if (w > 0 && h > 0) {
+                int fill;
+                if (mOnGlass) {
+                    fill = mTint;
+                } else if (mM3eTopBar) {
+                    fill = M3Expressive.surfaceContainer(getContext());
+                } else {
+                    fill = M3Expressive.surfaceContainerHigh(getContext());
+                }
+                if (mFadeBottom > 0 && !mOnGlass) {
+                    if (!mFadeUp && h > mFadeBottom) {
+                        mTintPaint.setColor(fill);
+                        canvas.drawRect(0, 0, w, h - mFadeBottom, mTintPaint);
+                    }
+                    canvas.drawRect(0, mFadeUp ? 0 : Math.max(0, h - mFadeBottom), w, h, mM3eFadePaint);
+                } else {
+                    float r = radius(w, h);
+                    mTintPaint.setColor(fill);
+                    canvas.drawRoundRect(0, 0, w, h, r, r, mTintPaint);
+                    if (!mOnGlass && !mM3eTopBar && mRimOn && (fill >>> 24) > 0) {
+                        float half = mM3eStroke.getStrokeWidth() / 2f;
+                        canvas.drawRoundRect(half, half, w - half, h - half, Math.max(0f, r - half), Math.max(0f, r - half), mM3eStroke);
+                    }
+                }
+            }
             super.onDraw(canvas);
             return;
         }
@@ -665,7 +735,7 @@ public class GlassView extends FrameLayout {
 
     /** What onDraw needs for the live frost, short of the canvas: a tint alone needs no redraw on a move. */
     private boolean canBeLive() {
-        return mGlassShown && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && mNode != null
+        return !mM3e && mGlassShown && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && mNode != null
                 && mSource != null && mSource.node != null && !BatterySaver.lite() && !mTintOnly;
     }
 

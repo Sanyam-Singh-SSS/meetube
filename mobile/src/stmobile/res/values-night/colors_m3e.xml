@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUBE(m3 expressive): Dark tonal palette (light values in values/colors_m3e.xml). -->
+<resources>
+    <color name="m3e_primary">#FFFFB4AB</color>
+    <color name="m3e_on_primary">#FF690005</color>
+    <color name="m3e_primary_container">#FF93000A</color>
+    <color name="m3e_on_primary_container">#FFFFDAD6</color>
+    <color name="m3e_secondary_container">#FF4A2524</color>
+    <color name="m3e_on_secondary_container">#FFFFDAD6</color>
+    <color name="m3e_background">#FF141218</color>
+    <color name="m3e_surface_container_lowest">#FF0F0D13</color>
+    <color name="m3e_surface_container_low">#FF1D1B20</color>
+    <color name="m3e_surface_container">#FF211F26</color>
+    <color name="m3e_surface_container_high">#FF2B2930</color>
+    <color name="m3e_surface_container_highest">#FF36343B</color>
+    <color name="m3e_on_surface">#FFE6E0E9</color>
+    <color name="m3e_on_surface_variant">#FFCAC4D0</color>
+    <color name="m3e_outline">#FF938F99</color>
+    <color name="m3e_outline_variant">#FF49454F</color>
+    <color name="m3e_ripple">#28E6E0E9</color>
+</resources>

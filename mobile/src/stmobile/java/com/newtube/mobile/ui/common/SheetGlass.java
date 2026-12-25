@@ -79,7 +79,8 @@ public final class SheetGlass {
 
     /** Mist: the page behind a dialog's window blurs too (Android 12+, where the device allows it). */
     private static void mistBehind(@Nullable Window window) {
-        if (window == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S || style(window.getContext()) != STYLE_MIST) {
+        if (window == null || M3Expressive.isOn(window.getContext())
+                || Build.VERSION.SDK_INT < Build.VERSION_CODES.S || style(window.getContext()) != STYLE_MIST) {
             return;
         }
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
@@ -261,6 +262,12 @@ public final class SheetGlass {
     /** {@code tint} 0: the sheets' own. */
     private static void frost(@NonNull View target, @Nullable Window page, @NonNull View cover, float cornerPx,
             boolean live, int tint) {
+        if (M3Expressive.isOn(target.getContext())) {
+            // Solid tonal M3 Expressive surface: zero PixelCopy, zero CPU/GPU blur, zero sheen rim.
+            int solid = tint != 0 ? tint : M3Expressive.surfaceContainerLow(target.getContext());
+            target.setBackground(new Backdrop(target, cover, cornerPx, false, solid, false));
+            return;
+        }
         int style = tint == 0 ? style(target.getContext()) : STYLE_GLASS; // the message pill keeps its glass
         if (style == STYLE_AMOLED) {
             // Plain: pure black in the dark theme (AMOLED), white in the light one, no glass.

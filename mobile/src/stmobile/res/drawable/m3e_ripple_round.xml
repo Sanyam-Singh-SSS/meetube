@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MEETUBE(m3 expressive): borderless hardware ripple replacing glass_press_round when M3E is on. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/m3e_ripple" />

@@ -146,6 +146,14 @@ public final class GlassDrawable extends Drawable {
      * sheen from the top and a light rim) that fades in fast and out slowly, in place of a ripple.
      */
     private static Drawable press(@NonNull View host, int insetPx) {
+        if (M3Expressive.isOn(host.getContext())) {
+            android.graphics.drawable.GradientDrawable mask = new android.graphics.drawable.GradientDrawable();
+            mask.setColor(android.graphics.Color.WHITE);
+            mask.setCornerRadius(Float.MAX_VALUE / 2);
+            return new android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(0x33FFFFFF),
+                    null, new InsetDrawable(mask, insetPx));
+        }
         float density = host.getResources().getDisplayMetrics().density;
         GradientDrawable lit = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[] {0x3DFFFFFF, 0x14FFFFFF});
@@ -167,20 +175,33 @@ public final class GlassDrawable extends Drawable {
      * theme, light glass ({@link #LIGHT_TINT}) on the light one. Its text: {@link #pageInk}.
      */
     public static void applyPage(@NonNull View host, @Nullable GlassSource source, int insetPx) {
+        if (M3Expressive.isOn(host.getContext())) {
+            apply(host, null, insetPx, M3Expressive.surfaceContainerHigh(host.getContext()), true);
+            return;
+        }
         apply(host, source, insetPx, ThemeMode.isLight(host.getContext()) ? LIGHT_TINT : 0, true);
     }
 
     /** Text on a page pill: dark on the light glass, white on the dark. */
     public static int pageInk(@NonNull android.content.Context context) {
+        if (M3Expressive.isOn(context)) {
+            return M3Expressive.onSurface(context);
+        }
         return ThemeMode.isLight(context) ? 0xFF1C1C1E : 0xFFFFFFFF;
     }
 
     /** The picked chip's solid pill and its text: black with white text on the light theme, the reverse on the dark. */
     public static int pickedPill(@NonNull android.content.Context context) {
+        if (M3Expressive.isOn(context)) {
+            return M3Expressive.secondaryContainer(context);
+        }
         return ThemeMode.isLight(context) ? 0xF21C1C1E : 0xF2FFFFFF;
     }
 
     public static int pickedInk(@NonNull android.content.Context context) {
+        if (M3Expressive.isOn(context)) {
+            return M3Expressive.onSecondaryContainer(context);
+        }
         return ThemeMode.isLight(context) ? 0xFFFFFFFF : 0xFF000000;
     }
 
@@ -219,6 +240,8 @@ public final class GlassDrawable extends Drawable {
         host.setPaddingRelative(start, top, end, bottom); // the inset is not padding: the icon stays its size
     }
 
+    private final boolean mM3e;
+
     private GlassDrawable(View host, @Nullable GlassSource source, int insetPx, int tint, boolean page) {
         mTintColor = tint;
         mPage = page;
@@ -226,13 +249,16 @@ public final class GlassDrawable extends Drawable {
         mSource = source;
         mInset = insetPx;
         mDensity = host.getResources().getDisplayMetrics().density;
-        mLiquid = Glass.isLiquid(host.getContext());
-        boolean live = GlassSource.HARDWARE && source != null;
+        mM3e = M3Expressive.isOn(host.getContext());
+        mLiquid = !mM3e && Glass.isLiquid(host.getContext());
+        boolean live = !mM3e && GlassSource.HARDWARE && source != null;
         mNode = live ? new RenderNode("MeeTube glass button") : null;
-        mNoise.setShader(new BitmapShader(GlassView.noise(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
-        mNoise.setAlpha(NOISE_ALPHA);
+        if (!mM3e) {
+            mNoise.setShader(new BitmapShader(GlassView.noise(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
+            mNoise.setAlpha(NOISE_ALPHA);
+        }
         mRim.setStyle(Paint.Style.STROKE);
-        mRim.setStrokeWidth(mDensity);
+        mRim.setStrokeWidth(mM3e ? Math.max(1f, mDensity * 0.8f) : mDensity);
         if (live) {
             ColorMatrix saturate = new ColorMatrix();
             saturate.setSaturation(SATURATION);
@@ -255,6 +281,13 @@ public final class GlassDrawable extends Drawable {
     @Override
     protected void onBoundsChange(@NonNull Rect bounds) {
         mShape.set(bounds.left + mInset, bounds.top + mInset, bounds.right - mInset, bounds.bottom - mInset);
+        if (mM3e) {
+            mRim.setShader(null);
+            mRim.setColor(mPage ? M3Expressive.outlineVariant(mHost.getContext())
+                    : M3Expressive.videoPillStroke());
+            mRecordedX = Integer.MIN_VALUE;
+            return;
+        }
         if (mTintColor != 0) {
             // a message pill: the app message pill's flat hairline (SheetGlass), not the buttons' light
             mRim.setColor(mTintColor == LIGHT_TINT ? 0x1A000000 // a light page pill: a dark hairline
@@ -275,6 +308,15 @@ public final class GlassDrawable extends Drawable {
             return;
         }
         float r = mCorner >= 0 ? mCorner : Math.min(mShape.width(), mShape.height()) / 2f;
+        if (mM3e) {
+            int fill = mTintColor != 0 ? mTintColor
+                    : mPage ? M3Expressive.surfaceContainerHigh(mHost.getContext())
+                    : M3Expressive.videoPillFill();
+            mTint.setColor(fill);
+            canvas.drawRoundRect(mShape, r, r, mTint);
+            canvas.drawRoundRect(mShape, r, r, mRim);
+            return;
+        }
         mSampled = mSource != null && mSource.sampling && !BatterySaver.lite(); // MEETUBE(issue #93)
         boolean live = mNode != null && !mPaused && mSampled && canvas.isHardwareAccelerated()
                 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S;
