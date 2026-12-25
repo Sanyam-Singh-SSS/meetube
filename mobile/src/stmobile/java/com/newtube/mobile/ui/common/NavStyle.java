@@ -672,77 +672,98 @@ public final class NavStyle {
                 canvas.scale(1f + NavLens.JELLY_STRETCH * mJellyWobble, 1f - NavLens.JELLY_SQUASH * mJellyWobble,
                         mDirection > 0 ? bar.left : bar.right, bar.centerY());
             }
-            float corner = mStyle == MEETUBE ? Math.min(34 * mDp * scale, bar.height() / 2f) : bar.height() / 2f;
+            float corner = (mStyle == MEETUBE && !M3Expressive.isOn(getContext()))
+                    ? Math.min(34 * mDp * scale, bar.height() / 2f) : bar.height() / 2f;
+            boolean m3e = M3Expressive.isOn(getContext());
             int baseTint = ContextCompat.getColor(getContext(), R.color.meetube_glass_tint);
-            int fill = tint(getContext(), mStyle, baseTint);
-            float pad = mStyle == LIQUID ? 0f : PAD_DP * scale * mDp;
+            int fill = m3e ? M3Expressive.surfaceContainerHigh(getContext()) : tint(getContext(), mStyle, baseTint);
+            float pad = (!m3e && mStyle == LIQUID) ? 0f : PAD_DP * scale * mDp;
             float tabW = (bar.width() - 2 * pad) / ICONS.length;
-            float tabH = bar.height() - 2 * padDp() * scale * mDp;
+            float tabH = bar.height() - 2 * (m3e ? PAD_DP : padDp()) * scale * mDp;
             float litX = bar.left + pad + tabW * (mAt + 0.5f);
             float cy = bar.centerY();
-            boolean liquid = mStyle == LIQUID && canvas.isHardwareAccelerated();
-            if (liquid && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            boolean liquid = !m3e && mStyle == LIQUID && canvas.isHardwareAccelerated();
+            if (m3e) {
+                mPaint.setStyle(Paint.Style.FILL);
+                mPaint.setColor(fill);
+                canvas.drawRoundRect(bar, corner, corner, mPaint);
+                mPaint.setStyle(Paint.Style.STROKE);
+                mPaint.setStrokeWidth(mDp);
+                mPaint.setColor(M3Expressive.outlineVariant(getContext()));
+                canvas.drawRoundRect(bar, corner, corner, mPaint);
+                mPaint.setStyle(Paint.Style.FILL);
+                // Crisp secondaryContainer sliding pill indicator
+                float half = tabW / 2f - 4 * mDp;
+                float halfH = tabH / 2f - 4 * mDp;
+                RectF pill = new RectF(litX - half, cy - halfH, litX + half, cy + halfH);
+                mPaint.setColor(M3Expressive.secondaryContainer(getContext()));
+                canvas.drawRoundRect(pill, halfH, halfH, mPaint);
+            } else if (liquid && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
                 float half = tabW / 2f - GlassView.TAB_INSET_DP * mDp + mMotion * 6 * mDp;
                 float halfH = tabH / 2f + mMotion * 3 * mDp;
                 drawLiquid(canvas, bar, new RectF(litX - half, cy - halfH, litX + half, cy + halfH));
             } else {
-            // The frost the real bar blurs the page into, then its tint.
-            mPaint.setColor(mLight ? 0x8CFFFFFF : 0x59000000);
-            canvas.drawRoundRect(bar, corner, corner, mPaint);
-            mPaint.setColor(fill);
-            canvas.drawRoundRect(bar, corner, corner, mPaint);
-            if (mStyle == JELLY) { // a faint top light on the solid pill
-                mPaint.setShader(new LinearGradient(0, bar.top, 0, bar.bottom, 0x14FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+                // The frost the real bar blurs the page into, then its tint.
+                mPaint.setColor(mLight ? 0x8CFFFFFF : 0x59000000);
                 canvas.drawRoundRect(bar, corner, corner, mPaint);
-                mPaint.setShader(null);
-            }
-            // The rim.
-            mPaint.setStyle(Paint.Style.STROKE);
-            mPaint.setStrokeWidth(mDp);
-            mPaint.setColor(mStyle == GLASSY ? 0x80FFFFFF : mStyle == JELLY ? 0x1FFFFFFF : 0x4DFFFFFF);
-            canvas.drawRoundRect(bar, corner, corner, mPaint);
-            mPaint.setStyle(Paint.Style.FILL);
+                mPaint.setColor(fill);
+                canvas.drawRoundRect(bar, corner, corner, mPaint);
+                if (mStyle == JELLY) { // a faint top light on the solid pill
+                    mPaint.setShader(new LinearGradient(0, bar.top, 0, bar.bottom, 0x14FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+                    canvas.drawRoundRect(bar, corner, corner, mPaint);
+                    mPaint.setShader(null);
+                }
+                // The rim.
+                mPaint.setStyle(Paint.Style.STROKE);
+                mPaint.setStrokeWidth(mDp);
+                mPaint.setColor(mStyle == GLASSY ? 0x80FFFFFF : mStyle == JELLY ? 0x1FFFFFFF : 0x4DFFFFFF);
+                canvas.drawRoundRect(bar, corner, corner, mPaint);
+                mPaint.setStyle(Paint.Style.FILL);
             }
 
             int plain = ContextCompat.getColor(getContext(), R.color.meetube_nav_bloom_plain);
 
             // The lit tab's marker.
-            if (mStyle == JELLY) {
-                canvas.save();
-                canvas.clipRect(bar);
-                NavBloom.drawSpotlight(canvas, mPaint, litX, cy, tabW, tabH, mMotion, plain);
-                canvas.restore();
-            } else if (!liquid) { // Liquid's is drawn with its bar
-                // The capsule; on Glassy glass it swells into a clear lens over the bar mid-switch.
-                float grow = (mStyle == GLASSY ? mMotion : 0.3f * mMotion) * mLensSize;
-                float half = tabW / 2f - 2 * mDp + grow * 12 * mDp;
-                float halfH = tabH / 2f + grow * (mStyle == GLASSY ? 10 : 3) * mDp;
-                RectF pill = new RectF(litX - half, cy - halfH, litX + half, cy + halfH);
-                mPaint.setColor(mStyle == GLASSY ? (mLight ? 0x1F000000 : 0x1FFFFFFF)
-                        : ContextCompat.getColor(getContext(), R.color.meetube_glass_selected));
-                canvas.drawRoundRect(pill, halfH, halfH, mPaint);
-                if (mMotion > 0f && mLensFrost > 0) { // the lens's frost, as on the real bar
-                    mPaint.setColor(Math.round(255f * mLensFrost / 100f * Math.min(1f, mMotion)) << 24 | (mLight ? 0 : 0xFFFFFF));
+            if (!m3e) {
+                if (mStyle == JELLY) {
+                    canvas.save();
+                    canvas.clipRect(bar);
+                    NavBloom.drawSpotlight(canvas, mPaint, litX, cy, tabW, tabH, mMotion, plain);
+                    canvas.restore();
+                } else if (!liquid) { // Liquid's is drawn with its bar
+                    // The capsule; on Glassy glass it swells into a clear lens over the bar mid-switch.
+                    float grow = (mStyle == GLASSY ? mMotion : 0.3f * mMotion) * mLensSize;
+                    float half = tabW / 2f - 2 * mDp + grow * 12 * mDp;
+                    float halfH = tabH / 2f + grow * (mStyle == GLASSY ? 10 : 3) * mDp;
+                    RectF pill = new RectF(litX - half, cy - halfH, litX + half, cy + halfH);
+                    mPaint.setColor(mStyle == GLASSY ? (mLight ? 0x1F000000 : 0x1FFFFFFF)
+                            : ContextCompat.getColor(getContext(), R.color.meetube_glass_selected));
                     canvas.drawRoundRect(pill, halfH, halfH, mPaint);
-                }
-                if (mStyle == GLASSY && mMotion > 0f) { // the lens's rim, only while it moves
-                    mPaint.setStyle(Paint.Style.STROKE);
-                    mPaint.setStrokeWidth(mDp * (1f + mMotion));
-                    mPaint.setColor(Math.round(0x99 * Math.min(1f, mMotion)) << 24 | 0xFFFFFF);
-                    canvas.drawRoundRect(pill, halfH, halfH, mPaint);
-                    mPaint.setStyle(Paint.Style.FILL);
-                } else { // MeeTube's glow
-                    int glow = ContextCompat.getColor(getContext(), R.color.mobile_color_primary);
-                    mPaint.setShader(new RadialGradient(litX, cy, 30 * mDp * scale,
-                            new int[] {(glow & 0x00FFFFFF) | 0x8C000000, glow & 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
-                    canvas.drawCircle(litX, cy, 30 * mDp * scale, mPaint);
-                    mPaint.setShader(null);
+                    if (mMotion > 0f && mLensFrost > 0) { // the lens's frost, as on the real bar
+                        mPaint.setColor(Math.round(255f * mLensFrost / 100f * Math.min(1f, mMotion)) << 24 | (mLight ? 0 : 0xFFFFFF));
+                        canvas.drawRoundRect(pill, halfH, halfH, mPaint);
+                    }
+                    if (mStyle == GLASSY && mMotion > 0f) { // the lens's rim, only while it moves
+                        mPaint.setStyle(Paint.Style.STROKE);
+                        mPaint.setStrokeWidth(mDp * (1f + mMotion));
+                        mPaint.setColor(Math.round(0x99 * Math.min(1f, mMotion)) << 24 | 0xFFFFFF);
+                        canvas.drawRoundRect(pill, halfH, halfH, mPaint);
+                        mPaint.setStyle(Paint.Style.FILL);
+                    } else { // MeeTube's glow
+                        int glow = ContextCompat.getColor(getContext(), R.color.mobile_color_primary);
+                        mPaint.setShader(new RadialGradient(litX, cy, 30 * mDp * scale,
+                                new int[] {(glow & 0x00FFFFFF) | 0x8C000000, glow & 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+                        canvas.drawCircle(litX, cy, 30 * mDp * scale, mPaint);
+                        mPaint.setShader(null);
+                    }
                 }
             }
 
             // The tabs: icon over name.
-            int idle = mStyle == LIQUID ? (mLight ? 0xFF000000 : 0xFFFFFFFF) : mLight ? 0xFF5F6368 : 0xFFB0B0B5;
-            int lit = mStyle == MEETUBE ? ContextCompat.getColor(getContext(), R.color.mobile_color_primary)
+            int idle = m3e ? M3Expressive.onSurfaceVariant(getContext())
+                    : mStyle == LIQUID ? (mLight ? 0xFF000000 : 0xFFFFFFFF) : mLight ? 0xFF5F6368 : 0xFFB0B0B5;
+            int lit = m3e ? M3Expressive.onSecondaryContainer(getContext())
+                    : mStyle == MEETUBE ? ContextCompat.getColor(getContext(), R.color.mobile_color_primary)
                     : (mLight ? 0xFF111111 : 0xFFFFFFFF);
             int icon = Math.round(ICON_DP * scale * mDp);
             mText.setTextSize(11 * scale * mDp);
@@ -756,7 +777,7 @@ public final class NavStyle {
             for (int i = 0; i < ICONS.length; i++) {
                 float x = bar.left + pad + tabW * (i + 0.5f);
                 boolean on = i == mLit;
-                int ink = mStyle == JELLY ? ColorUtils.blendARGB(idle, plain, Math.max(0f, 1f - Math.abs(i - mAt)))
+                int ink = (!m3e && mStyle == JELLY) ? ColorUtils.blendARGB(idle, plain, Math.max(0f, 1f - Math.abs(i - mAt)))
                         : on ? lit : idle;
                 float iconTop = cy - (icon + nameH) / 2f;
                 Drawable d = mIcons[i];
@@ -764,12 +785,12 @@ public final class NavStyle {
                 d.setBounds(Math.round(x - icon / 2f), Math.round(iconTop), Math.round(x + icon / 2f), Math.round(iconTop + icon));
                 d.draw(canvas);
                 mText.setColor(ink);
-                mText.setFakeBoldText(on && mStyle != MEETUBE);
+                mText.setFakeBoldText(on && (m3e || mStyle != MEETUBE));
                 if (names) {
                     canvas.drawText(mLabels[i], x, iconTop + icon + 12 * scale * mDp, mText);
                 }
             }
-            if (mStyle == JELLY) {
+            if (!m3e && mStyle == JELLY) {
                 canvas.restore();
             }
         }

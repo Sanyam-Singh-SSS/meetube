@@ -48,9 +48,17 @@ jobs:
             echo "keyPassword=$KEY_PASS_VAL"
           } > keystore.properties
 
-      - name: Build ARM64 Release APK
+      - name: Run targeted unit tests
         run: |
           chmod +x gradlew
+          ./gradlew --no-daemon :mobile:testStmobileDebugUnitTest \
+            --tests "com.newtube.mobile.player.Media3TrackAdapterVideoTest" \
+            --tests "com.newtube.mobile.player.VideoRungTest" \
+            --tests "com.newtube.mobile.player.Media3KeepCodecBackgroundTest" \
+            --tests "com.newtube.mobile.ui.common.NavLensTierTest"
+
+      - name: Build ARM64 Release APK
+        run: |
           ./gradlew --no-daemon :mobile:assembleStmobileRelease
 
       - name: Collect ARM64 APK
@@ -62,26 +70,32 @@ jobs:
       - name: Upload ARM64 APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: meetube-m3e-arm64-release
+          name: meetube-3.9.0-m3e-arm64-release
           path: dist/*.apk
           if-no-files-found: error
 
       - name: Publish M3 Expressive prerelease
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: m3e-arm64-preview
+          TAG: v3.9.0-m3e-preview
         run: |
           gh release delete "$TAG" --yes --cleanup-tag || true
           cat <<'EOF' > notes.md
-          ### MeeTube — Material 3 Expressive Preview (`arm64-v8a`)
+          ### MeeTube 3.9.0 — Material 3 Expressive Phase 2 (`arm64-v8a`)
 
-          Signed release APK built from branch `feat/m3-expressive`.
-          - Adds **Settings → Customize → Theme and colours → Material 3 Expressive** (plus **Dynamic color (Material You)** on Android 12+).
-          - Keeps Liquid glass intact as the default when toggled off.
-          - When M3E is enabled, replaces live blur/AGSL refraction/`PixelCopy` sheets/software shadows with solid tonal M3 Expressive containers, hardware ripples, `52×32dp` M3E switches, `16dp` M3E sliders with vertical handle, `secondaryContainer` chip track, and floating pill nav bar using official Material 1.14.0 spring physics.
+          Signed release APK rebased onto `fix/quality-codec-surface` (`MeeTube 3.9.0` + quality/codec/OMX freeze fixes). Installs cleanly over `v3.9.0-redmi8-fix`!
+          - **Toggleable M3 Expressive** under **Settings → Customize → Theme and colours** (custom preview tiles + Android 12+ **Dynamic color / Material You**).
+          - **Liquid glass stays intact** as the default when toggled off.
+          - **Phase 2 upgrades:**
+            - Rebased onto all 3.9.0 quality, codec, and Qualcomm `OMX.qcom` freeze fixes.
+            - All 12 semantic 3.9.0 surfaces (`meetubeBadgeBg`, `meetubeWatchCardBg`, `meetubeVideoPillBg`, `meetubeCastPanelBg`, etc.) mapped to M3E tonal containers.
+            - Dynamic-Color-aware M3E morphing shape loader (`m3e_loader.xml`).
+            - Crisp M3E progress bar pill cap + end stop indicator dot (no radial glow halo overdraw).
+            - Live M3E floating pill preview in Nav bar settings.
+            - Inline notes & auto-disabled blur/Liquid glass toggles on Effects settings when M3E is active.
           EOF
           gh release create "$TAG" dist/*.apk \
             --prerelease \
-            --title "MeeTube Material 3 Expressive Preview (arm64-v8a)" \
+            --title "MeeTube 3.9.0 Material 3 Expressive Phase 2 (arm64-v8a)" \
             --notes-file notes.md \
             --target "$GITHUB_SHA"

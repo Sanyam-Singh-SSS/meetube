@@ -56,6 +56,23 @@
         <item name="meetubeNavItemBackground">@drawable/m3e_nav_item</item>
         <item name="meetubeNavLiquid">false</item>
 
+        <!-- M3 Expressive morphing shape loader (tinted with ?attr/colorPrimary) -->
+        <item name="meetubeLoader">@drawable/m3e_loader</item>
+
+        <!-- 3.9.0 semantic surfaces mapped to crisp M3E tonal containers -->
+        <item name="meetubeBadgeBg">@color/m3e_surface_container_highest</item>
+        <item name="meetubeVideoPillBg">@color/m3e_surface_container_high</item>
+        <item name="meetubeLiveBg">#FFCC0000</item>
+        <item name="meetubeGlassFill">@color/m3e_surface_container</item>
+        <item name="meetubeGlassSheen">@color/m3e_outline_variant</item>
+        <item name="meetubeCastVolumeBg">@color/m3e_surface_container_high</item>
+        <item name="meetubeNextCardBg">@color/m3e_surface_container_low</item>
+        <item name="meetubeCastPanelBg">@color/m3e_surface_container_lowest</item>
+        <item name="meetubeOnVideoPillBg">#CC141218</item>
+        <item name="meetubeShortsSubscribedBg">@color/m3e_surface_container_high</item>
+        <item name="meetubeQueueSearchBg">@color/m3e_surface_container_highest</item>
+        <item name="meetubeWatchCardBg">@color/m3e_surface_container</item>
+
         <!-- M3 Expressive sheets, snackbars, buttons -->
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.MeeTube.M3Expressive.BottomSheetDialog</item>
         <item name="snackbarStyle">@style/Widget.MeeTube.M3Expressive.Snackbar</item>
@@ -75,6 +92,17 @@
         <item name="android:windowBackground">?attr/colorSurfaceContainerLowest</item>
         <item name="meetubeNavTint">?attr/colorSurfaceContainerHigh</item>
         <item name="meetubeNavItemBackground">@drawable/m3e_nav_item</item>
+        <item name="meetubeLoader">@drawable/m3e_loader</item>
+        <item name="meetubeBadgeBg">?attr/colorSurfaceContainerHighest</item>
+        <item name="meetubeVideoPillBg">?attr/colorSurfaceContainerHigh</item>
+        <item name="meetubeGlassFill">?attr/colorSurfaceContainer</item>
+        <item name="meetubeGlassSheen">?attr/colorOutlineVariant</item>
+        <item name="meetubeCastVolumeBg">?attr/colorSurfaceContainerHigh</item>
+        <item name="meetubeNextCardBg">?attr/colorSurfaceContainerLow</item>
+        <item name="meetubeCastPanelBg">?attr/colorSurfaceContainerLowest</item>
+        <item name="meetubeShortsSubscribedBg">?attr/colorSurfaceContainerHigh</item>
+        <item name="meetubeQueueSearchBg">?attr/colorSurfaceContainerHighest</item>
+        <item name="meetubeWatchCardBg">?attr/colorSurfaceContainer</item>
         <item name="elevationOverlayEnabled">false</item>
         <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.MeeTube.M3Expressive.BottomSheetDialog</item>

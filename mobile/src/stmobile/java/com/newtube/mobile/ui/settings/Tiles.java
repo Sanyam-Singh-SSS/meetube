@@ -150,6 +150,8 @@ public final class Tiles {
     static final int NEW_RING_ACCENT = 78;
     static final int NEW_RING_RAINBOW = 79;
     static final int SOLID = 82;
+    static final int M3E_MODE = 83;
+    static final int M3E_DYNAMIC = 84;
     // MeeTube's own pictures MeeTune's same switches show.
     public static final int SEARCH_GLOW = FX_SEARCH;
     public static final int TYPING_GLOW = FX_TYPING;
@@ -1113,6 +1115,50 @@ public final class Tiles {
                                 (barTop + screen.bottom) / 2, h * 0.035f, mPaint);
                     }
                     canvas.restore();
+                    break;
+                }
+                case M3E_MODE: {
+                    // Phone frame with rounded tonal card, expressive pill chips, and floating pill nav.
+                    RectF screen = new RectF(b.left + h * 0.08f, b.top + h * 0.08f, b.right - h * 0.08f, b.bottom - h * 0.08f);
+                    float round = h * 0.22f;
+                    mPaint.setStyle(Paint.Style.FILL);
+                    mPaint.setColor(mScreen);
+                    canvas.drawRoundRect(screen, round, round, mPaint);
+                    float in = h * 0.1f;
+                    // Tonal top card
+                    RectF card = new RectF(screen.left + in, screen.top + h * 0.11f, screen.right - in, screen.top + h * 0.48f);
+                    mPaint.setColor(mBlock);
+                    canvas.drawRoundRect(card, h * 0.12f, h * 0.12f, mPaint);
+                    // Active chip dot inside card
+                    mPaint.setColor(ACCENT);
+                    canvas.drawRoundRect(card.left + h * 0.07f, card.top + h * 0.08f, card.left + h * 0.34f, card.top + h * 0.20f, h * 0.06f, h * 0.06f, mPaint);
+                    // Floating pill nav with secondaryContainer active capsule
+                    RectF bar = new RectF(screen.left + in, screen.bottom - h * 0.24f, screen.right - in, screen.bottom - h * 0.07f);
+                    mPaint.setColor(mBlock);
+                    canvas.drawRoundRect(bar, bar.height() / 2f, bar.height() / 2f, mPaint);
+                    float seg = bar.width() / 3f;
+                    RectF active = new RectF(bar.left + h * 0.03f, bar.top + h * 0.025f, bar.left + seg + h * 0.02f, bar.bottom - h * 0.025f);
+                    mPaint.setColor(ACCENT);
+                    canvas.drawRoundRect(active, active.height() / 2f, active.height() / 2f, mPaint);
+                    mPaint.setColor(mLine);
+                    canvas.drawCircle(bar.left + seg * 1.55f, bar.centerY(), h * 0.032f, mPaint);
+                    canvas.drawCircle(bar.left + seg * 2.45f, bar.centerY(), h * 0.032f, mPaint);
+                    break;
+                }
+                case M3E_DYNAMIC: {
+                    // Four expressive Material You tonal swatch circles in a soft pill.
+                    float cx = b.centerX();
+                    float cy = b.centerY();
+                    float r = h * 0.17f;
+                    mPaint.setStyle(Paint.Style.FILL);
+                    mPaint.setColor(ACCENT);
+                    canvas.drawCircle(cx - r * 0.85f, cy - r * 0.72f, r, mPaint);
+                    mPaint.setColor(mLine);
+                    canvas.drawCircle(cx + r * 0.85f, cy - r * 0.72f, r, mPaint);
+                    mPaint.setColor(mBlock);
+                    canvas.drawCircle(cx - r * 0.85f, cy + r * 0.72f, r, mPaint);
+                    mPaint.setColor(0xFF8E99F3);
+                    canvas.drawCircle(cx + r * 0.85f, cy + r * 0.72f, r, mPaint);
                     break;
                 }
                 case FX_TOP_BAR: {

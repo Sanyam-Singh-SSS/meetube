@@ -97,29 +97,40 @@ public class GlowProgressBar extends ProgressBar {
         private float mX;
         private float mCy;
         private float mTrack;
+        private float mEndX;
+        private boolean mM3e;
 
         /** Before {@code bar} draws: where its played end is, and the glow under it. */
         void drawOn(ProgressBar bar, Canvas canvas) {
             mTrack = 0f;
+            mM3e = M3Expressive.isOn(bar.getContext());
             int range = bar.getMax(); // every bar here starts at 0 (getMin is API 26)
             int progress = bar.getProgress();
             if (range <= 0 || progress <= 0 || progress >= range || bar.isIndeterminate()) {
                 return; // nothing played, or all of it: no head to light
             }
             int left = bar.getPaddingLeft();
-            mX = left + (bar.getWidth() - left - bar.getPaddingRight()) * (float) progress / range;
+            int right = bar.getWidth() - bar.getPaddingRight();
+            mX = left + (right - left) * (float) progress / range;
+            mEndX = right;
             mCy = bar.getHeight() / 2f;
             float density = bar.getResources().getDisplayMetrics().density;
             // A SeekBar's box is taller than its line (Shorts': 24dp around a 3dp one).
             mTrack = bar instanceof SeekBar ? 3 * density : bar.getHeight();
             mColor = colorOf(bar);
-            draw(bar.getContext(), canvas, mX, mCy, Math.max(6 * density, Math.min(10 * density, mTrack * 2.7f)), mColor);
+            if (!mM3e) {
+                draw(bar.getContext(), canvas, mX, mCy, Math.max(6 * density, Math.min(10 * density, mTrack * 2.7f)), mColor);
+            }
         }
 
-        /** After {@code bar} drew: its square end rounded off. */
+        /** After {@code bar} drew: its square end rounded off, plus an M3E end stop dot in M3E mode. */
         void capOn(Canvas canvas) {
             if (mTrack > 0f) {
                 cap(canvas, mX, mCy, mTrack, mColor);
+                if (mM3e && mEndX - mX > mTrack * 2f) {
+                    mCapPaint.setColor(mColor);
+                    canvas.drawCircle(mEndX - mTrack * 0.5f, mCy, Math.max(1f, mTrack * 0.42f), mCapPaint);
+                }
             }
         }
 
@@ -143,9 +154,9 @@ public class GlowProgressBar extends ProgressBar {
             return ContextCompat.getColor(bar.getContext(), R.color.mobile_color_progress);
         }
 
-        /** Lights ({@code x}, {@code cy}) unless the setting is off. */
+        /** Lights ({@code x}, {@code cy}) unless the setting is off (or M3E replaces the glow). */
         public void draw(Context context, Canvas canvas, float x, float cy, float radius, int color) {
-            if (!enabled(context) || radius <= 0f) {
+            if (M3Expressive.isOn(context) || !enabled(context) || radius <= 0f) {
                 return;
             }
             if (color != mPaint.getColor() || radius != mRadius || mPaint.getShader() == null) {

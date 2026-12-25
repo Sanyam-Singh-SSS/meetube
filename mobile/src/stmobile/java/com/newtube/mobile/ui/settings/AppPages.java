@@ -210,17 +210,17 @@ public final class AppPages {
                 on -> com.newtube.mobile.ui.common.Glass.setSolidPref(context, on)).needsRestart(), Tiles.SOLID));
 
         // MEETUBE(m3 expressive): tonal M3E surfaces, ripples, expressive controls, zero blur overhead.
-        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_m3e),
+        rows.add(Tiles.toggle(SettingsRow.toggle(context.getString(R.string.mobile_settings_m3e),
                 context.getString(R.string.mobile_settings_m3e_summary),
                 () -> com.newtube.mobile.ui.common.M3Expressive.isOn(context),
-                on -> com.newtube.mobile.ui.common.M3Expressive.setOn(context, on)).needsRestart());
+                on -> com.newtube.mobile.ui.common.M3Expressive.setOn(context, on)).needsRestart(), Tiles.M3E_MODE));
 
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
                 && com.newtube.mobile.ui.common.M3Expressive.isOn(context)) {
-            rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_m3e_dynamic),
+            rows.add(Tiles.toggle(SettingsRow.toggle(context.getString(R.string.mobile_settings_m3e_dynamic),
                     context.getString(R.string.mobile_settings_m3e_dynamic_summary),
                     () -> com.newtube.mobile.ui.common.M3Expressive.dynamicColorPref(context),
-                    on -> com.newtube.mobile.ui.common.M3Expressive.setDynamicColor(context, on)).needsRestart());
+                    on -> com.newtube.mobile.ui.common.M3Expressive.setDynamicColor(context, on)).needsRestart(), Tiles.M3E_DYNAMIC));
         }
 
         rows.add(Tiles.of(SettingsRow.<Integer>choice(context.getString(R.string.mobile_theme))
@@ -1052,6 +1052,14 @@ public final class AppPages {
                 text.setText(note);
                 return text;
             }));
+        } else if (com.newtube.mobile.ui.common.M3Expressive.isOn(context)) {
+            String note = context.getString(R.string.mobile_settings_m3e_nav_note);
+            rows.add(SettingsRow.custom(note, (parent, page) -> {
+                android.widget.TextView text = (android.widget.TextView) android.view.LayoutInflater.from(parent.getContext())
+                        .inflate(R.layout.item_mobile_settings_note, parent, false);
+                text.setText(note);
+                return text;
+            }));
         }
 
         // MEETUBE(nav style): MeeTube, Glassy glass or Minimal jelly, its size and its side gap.
@@ -1138,12 +1146,24 @@ public final class AppPages {
     /** Customize > Effects: glass, glows, sounds and vibration. */
     static SettingsPages.Page customizeEffects(Context context) {
         List<SettingsRow> rows = new ArrayList<>();
+        boolean m3e = com.newtube.mobile.ui.common.M3Expressive.isOn(context);
+        java.util.function.BooleanSupplier glassEditable = () -> !com.newtube.mobile.ui.common.Glass.isSolid() && !m3e;
+
+        if (m3e) {
+            String note = context.getString(R.string.mobile_settings_m3e_fx_note);
+            rows.add(SettingsRow.custom(note, (parent, page) -> {
+                android.widget.TextView text = (android.widget.TextView) android.view.LayoutInflater.from(parent.getContext())
+                        .inflate(R.layout.item_mobile_settings_note, parent, false);
+                text.setText(note);
+                return text;
+            }));
+        }
 
         rows.add(Tiles.toggle(SettingsRow.toggle(context.getString(R.string.setup_blur),
                 context.getString(R.string.setup_blur_summary),
                 () -> com.newtube.mobile.ui.common.Glass.isBlur(context),
                 on -> com.newtube.mobile.ui.common.Glass.setBlur(context, on)).needsRestart(), Tiles.FX_FROST)
-                .enabledWhen(() -> !com.newtube.mobile.ui.common.Glass.isSolid()));
+                .enabledWhen(glassEditable));
         // MEETUBE(glass): the lens shader runs every frame something scrolls under the glass.
         rows.add(Tiles.toggle(SettingsRow.toggle(context.getString(R.string.mobile_settings_liquid_glass),
                 context.getString(R.string.mobile_settings_liquid_glass_summary),
@@ -1152,7 +1172,7 @@ public final class AppPages {
                     com.newtube.mobile.ui.common.Glass.setLiquid(context, on);
                     if (on) com.newtube.mobile.ui.common.Glass.setBlur(context, true); // the lens bends the blur
                 }).needsRestart(), Tiles.FX_GLASS)
-                .enabledWhen(() -> !com.newtube.mobile.ui.common.Glass.isSolid()));
+                .enabledWhen(glassEditable));
 
         // MEETUBE(progress glow): the light at the head of the seek bar and the cards' watched line.
         rows.add(Tiles.toggle(SettingsRow.toggle(context.getString(R.string.mobile_settings_progress_glow),
@@ -1211,7 +1231,7 @@ public final class AppPages {
                         context.getString(R.string.mobile_settings_sheet_mist_desc), com.newtube.mobile.ui.common.SheetGlass.STYLE_MIST)
                 .bind(() -> com.newtube.mobile.ui.common.SheetGlass.style(context),
                         style -> com.newtube.mobile.ui.common.SheetGlass.setStyle(context, style)),
-                72, Tiles.SHEET_GLASS, Tiles.SHEET_AMOLED, Tiles.SHEET_MIST));
+                72, Tiles.SHEET_GLASS, Tiles.SHEET_AMOLED, Tiles.SHEET_MIST).enabledWhen(glassEditable));
 
         rows.add(SettingsRow.divider());
         // MEETUBE(issue #471): snow, sakura or stars behind Home's cards, MeeTube's and MeeTune's.

@@ -236,6 +236,8 @@
     <string name="mobile_settings_m3e_summary">Tonal surfaces, floating pill nav, expressive switches and sliders, real ripples, and spring motion. Replaces live blur for smoother performance</string>
     <string name="mobile_settings_m3e_dynamic">Dynamic color (Material You)</string>
     <string name="mobile_settings_m3e_dynamic_summary">Match accents, pills, and surfaces to your wallpaper (Android 12+)</string>
+    <string name="mobile_settings_m3e_fx_note">Material 3 Expressive is on: blur, Liquid glass and glass sheet styles are replaced with solid tonal surfaces for smoother performance.</string>
+    <string name="mobile_settings_m3e_nav_note">Material 3 Expressive styles the floating pill bar with a tonal active indicator. Size, spacing, tab names and hiding still apply.</string>
     <string name="mobile_settings_indian_counts">Lakh and crore counts</string>
     <string name="mobile_settings_indian_counts_summary">Views and likes as 2.5 lakh and 1.2 crore instead of 250K and 12M</string>
 
