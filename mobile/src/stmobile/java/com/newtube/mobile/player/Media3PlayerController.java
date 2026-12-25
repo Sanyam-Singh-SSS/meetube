@@ -1585,8 +1585,10 @@ public class Media3PlayerController implements Player.Listener {
         DefaultTrackSelector.Parameters p = mTrackSelector.getParameters();
         StringBuilder sb = new StringBuilder();
         if (p.maxVideoHeight > 0 && p.maxVideoHeight < Integer.MAX_VALUE) {
-            int maxClass = VideoRung.classHeight(p.maxVideoWidth, p.maxVideoHeight);
-            sb.append("≤").append(maxClass > 0 ? maxClass : p.maxVideoHeight).append('p');
+            int side = Math.min(p.maxVideoWidth, p.maxVideoHeight);
+            int approxHeight = Math.round(side * 9f / 16f);
+            int maxClass = VideoRung.classHeight(side, approxHeight);
+            sb.append("≤").append(maxClass > 0 ? maxClass : approxHeight).append('p');
         }
         if (p.maxVideoFrameRate > 0 && p.maxVideoFrameRate < Integer.MAX_VALUE) {
             sb.append('@').append(p.maxVideoFrameRate - 1);

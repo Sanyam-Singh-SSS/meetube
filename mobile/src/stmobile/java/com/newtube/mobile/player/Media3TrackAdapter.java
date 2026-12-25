@@ -430,6 +430,14 @@ public class Media3TrackAdapter {
             TrackSelectionOverride hdr = hdrOverride(ceiling);
             if (hdr != null) {
                 builder.setOverrideForType(hdr);
+            } else if (sForceQuality && preferred != null && targetClass >= 720) {
+                TrackLocation beyondPreferred = findBestBeyondDecoderPreferredTrack(
+                        mTracks, preferred, targetClass, maxSize[0], maxSize[1]);
+                if (beyondPreferred != null) {
+                    builder.setOverrideForType(
+                            new TrackSelectionOverride(beyondPreferred.group.getMediaTrackGroup(),
+                                    beyondPreferred.trackIndex));
+                }
             }
         } else {
             TrackLocation location = findTrack(TrackSelectorManager.RENDERER_INDEX_VIDEO, item);
@@ -447,6 +455,64 @@ public class Media3TrackAdapter {
         }
 
         mTrackSelector.setParameters(builder);
+    }
+
+    /**
+     * When the decoder reports a preferred-codec HD/FHD track (e.g. 1080p60 H.264 on legacy
+     * OMX.qcom.video.decoder.avc) as {@link C#FORMAT_EXCEEDS_CAPABILITIES} and no supported
+     * preferred-codec track exists at {@code >= 720p} within {@code maxW x maxH}, return the
+     * highest non-HDR beyond-decoder preferred-codec track in {@code [720p..targetClass]} so
+     * Auto does not drop all the way to 480p.
+     */
+    @Nullable
+    static TrackLocation findBestBeyondDecoderPreferredTrack(Tracks tracks, String preferredMime,
+            int targetClass, int maxW, int maxH) {
+        TrackLocation best = null;
+        int bestClass = 0;
+        float bestFps = -1f;
+        int bestBitrate = -1;
+        for (Tracks.Group group : tracks.getGroups()) {
+            if (group.getType() != C.TRACK_TYPE_VIDEO) {
+                continue;
+            }
+            for (int i = 0; i < group.length; i++) {
+                androidx.media3.common.Format f = group.getTrackFormat(i);
+                if (f.width <= 0 || f.height <= 0 || f.width > maxW || f.height > maxH) {
+                    continue;
+                }
+                if (TrackSelectorUtil.isHdrFormat(f.id, f.codecs)) {
+                    continue;
+                }
+                String trackMime = androidx.media3.common.MimeTypes.getMediaMimeType(f.codecs);
+                if (trackMime == null) {
+                    trackMime = f.sampleMimeType;
+                }
+                if (!preferredMime.equals(trackMime)) {
+                    continue;
+                }
+                int rung = VideoRung.classHeight(f.width, f.height);
+                if (rung < 720 || rung > targetClass) {
+                    continue;
+                }
+                int support = group.getTrackSupport(i);
+                if (support == C.FORMAT_HANDLED) {
+                    // A supported preferred-codec track already exists at >=720p; let normal Auto pick it.
+                    return null;
+                }
+                if (support != C.FORMAT_EXCEEDS_CAPABILITIES) {
+                    continue;
+                }
+                if (best == null || rung > bestClass
+                        || (rung == bestClass && (f.frameRate > bestFps
+                        || (f.frameRate == bestFps && f.bitrate > bestBitrate)))) {
+                    best = new TrackLocation(group, i);
+                    bestClass = rung;
+                    bestFps = f.frameRate;
+                    bestBitrate = f.bitrate;
+                }
+            }
+        }
+        return best;
     }
 
     /**

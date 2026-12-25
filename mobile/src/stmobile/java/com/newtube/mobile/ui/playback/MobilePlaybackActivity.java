@@ -13056,7 +13056,16 @@ public class MobilePlaybackActivity extends MobileActivity
     private void addRungRow(LinearLayout list, android.app.Dialog dialog, String openedForId,
             java.util.Map.Entry<String, FormatItem> rung, String selectedRung, boolean beyondDecoder) {
         FormatItem item = rung.getValue();
-        addQualityRow(list, withFormatInfo(rung.getKey(), item), rung.getKey().equals(selectedRung), () -> {
+        CharSequence rowLabel = withFormatInfo(rung.getKey(), item);
+        if (beyondDecoder && com.newtube.mobile.ui.settings.PlayerPages.showFormatInfo(this)) {
+            android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(rowLabel).append(" · >hw");
+            int start = sb.length() - 6;
+            int faint = androidx.core.graphics.ColorUtils.setAlphaComponent(getColor(R.color.mobile_color_on_surface), 0x99);
+            sb.setSpan(new android.text.style.ForegroundColorSpan(faint), start, sb.length(), 0);
+            sb.setSpan(new android.text.style.RelativeSizeSpan(0.85f), start, sb.length(), 0);
+            rowLabel = sb;
+        }
+        addQualityRow(list, rowLabel, rung.getKey().equals(selectedRung), () -> {
             dialog.dismiss();
             Video now = getVideo();
             if (!TextUtils.equals(openedForId, now != null ? now.videoId : null)) {

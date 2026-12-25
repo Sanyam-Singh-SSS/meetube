@@ -241,4 +241,31 @@ public class Media3TrackAdapterVideoTest {
         assertEquals(31, Media3TrackAdapter.resolveMaxFrameRate(
                 t, preset720p30, 720, 1280, 1280, null));
     }
+
+    @Test
+    public void autoSelectsBeyondDecoderPreferredCodecInsteadOfDroppingTo480p() {
+        Format vp9_1440_60 = video("308", "vp09.00.50.08", 1440, 60, 13_300_000);
+        Format avc_1080_60 = video("299", "avc1.64002a", 1080, 60, 5_800_000);
+        Format av1_720_60 = video("398", "av01.0.05M.08", 720, 60, 1_900_000);
+        Format avc_480_30 = video("135", "avc1.4d401f", 480, 30, 937_000);
+        TrackGroup group = new TrackGroup("video", vp9_1440_60, avc_1080_60, av1_720_60, avc_480_30);
+        Tracks t = new Tracks(ImmutableList.of(new Tracks.Group(group, true,
+                new int[] {C.FORMAT_EXCEEDS_CAPABILITIES, C.FORMAT_EXCEEDS_CAPABILITIES,
+                        C.FORMAT_HANDLED, C.FORMAT_HANDLED},
+                new boolean[4])));
+        try {
+            VideoCodec.sCodec = VideoCodec.H264;
+            Media3TrackAdapter.TrackLocation picked =
+                    Media3TrackAdapter.findBestBeyondDecoderPreferredTrack(t, MimeTypes.VIDEO_H264, 1080, 1920, 1920);
+            assertNotNull("should pick 1080p60 H.264 beyond decoder instead of dropping to 480p", picked);
+            assertEquals("299", picked.group.getTrackFormat(picked.trackIndex).id);
+
+            FormatItem preset1080p60 = new FormatItem.VideoPreset("1080p 60fps avc", "1920,1080,60,avc").format;
+            adapter.onTracksChanged(t);
+            adapter.selectFormat(preset1080p60);
+            assertEquals("299", videoOverride().id);
+        } finally {
+            VideoCodec.sCodec = VideoCodec.AUTO;
+        }
+    }
 }
