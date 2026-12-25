@@ -93,7 +93,7 @@ public final class Glass {
 
     /** The Liquid glass setting: off, every glass is a plain frosted blur (no lens, light or grain). */
     public static boolean isLiquid(android.content.Context context) {
-        return !flat() // MEETUBE(issue #93)
+        return !flat() && !M3Expressive.isOn(context) // MEETUBE(issue #93, m3 expressive)
                 && context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getBoolean(KEY_LIQUID, true);
     }
 
@@ -116,7 +116,8 @@ public final class Glass {
         if (style == OLD_MINIMAL) {
             return BUTTONS_SEE_THROUGH;
         }
-        return style == BUTTONS_FROSTED && flat() ? BUTTONS_SEE_THROUGH : style; // MEETUBE(issue #93)
+        return style == BUTTONS_FROSTED && (flat() || M3Expressive.isOn(context))
+                ? BUTTONS_SEE_THROUGH : style; // MEETUBE(issue #93, m3 expressive)
     }
 
     public static void setPlayerButtons(android.content.Context context, int style) {

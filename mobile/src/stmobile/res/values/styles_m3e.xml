@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!--
+      MEETUBE(m3 expressive): Theme overlay applied on top of Theme.NewTube only when the user
+      enables Material 3 Expressive in Settings > Customize > Theme and colours.
+      Keeping this as an overlay (instead of changing Theme.NewTube's parent) leaves Liquid glass
+      100% untouched and keeps upstream rebases conflict-free.
+    -->
+    <style name="ThemeOverlay.MeeTube.M3Expressive" parent="">
+        <!-- Tonal Material 3 Expressive color roles (light in values/, dark in values-night/) -->
+        <item name="colorPrimary">@color/m3e_primary</item>
+        <item name="colorOnPrimary">@color/m3e_on_primary</item>
+        <item name="colorPrimaryContainer">@color/m3e_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/m3e_on_primary_container</item>
+        <item name="colorSecondary">@color/m3e_primary</item>
+        <item name="colorOnSecondary">@color/m3e_on_primary</item>
+        <item name="colorSecondaryContainer">@color/m3e_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/m3e_on_secondary_container</item>
+        <item name="colorAccent">?attr/meetubeAccent</item>
+        <item name="colorControlActivated">?attr/meetubeAccent</item>
+        <item name="colorSurface">@color/m3e_background</item>
+        <item name="colorOnSurface">@color/m3e_on_surface</item>
+        <item name="colorSurfaceVariant">@color/m3e_surface_container_highest</item>
+        <item name="colorOnSurfaceVariant">@color/m3e_on_surface_variant</item>
+        <item name="colorSurfaceContainerLowest">@color/m3e_surface_container_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/m3e_surface_container_low</item>
+        <item name="colorSurfaceContainer">@color/m3e_surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/m3e_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/m3e_surface_container_highest</item>
+        <item name="colorOutline">@color/m3e_outline</item>
+        <item name="colorOutlineVariant">@color/m3e_outline_variant</item>
+        <item name="colorSurfaceInverse">@color/mobile_color_inverse_surface</item>
+        <item name="colorOnSurfaceInverse">@color/mobile_color_on_inverse_surface</item>
+        <item name="colorPrimaryInverse">@color/m3e_primary</item>
+        <item name="android:colorBackground">@color/m3e_background</item>
+        <item name="android:windowBackground">@color/m3e_background</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
+
+        <!-- Real hardware ripples replacing glass_press -->
+        <item name="android:selectableItemBackground">@drawable/m3e_ripple</item>
+        <item name="selectableItemBackground">@drawable/m3e_ripple</item>
+        <item name="android:selectableItemBackgroundBorderless">@drawable/m3e_ripple_round</item>
+        <item name="selectableItemBackgroundBorderless">@drawable/m3e_ripple_round</item>
+        <item name="colorControlHighlight">@color/m3e_ripple</item>
+        <item name="android:colorControlHighlight">@color/m3e_ripple</item>
+
+        <!-- Expressive rounded geometry and non-liquid floating toolbar nav -->
+        <item name="meetubeCardCorner">24dp</item>
+        <item name="meetubeRowCorner">20dp</item>
+        <item name="meetubeRelatedCorner">20dp</item>
+        <item name="meetubeNavCorner">999dp</item>
+        <item name="meetubeNavSideMargin">16dp</item>
+        <item name="meetubeNavBottomMargin">12dp</item>
+        <item name="meetubeNavTint">@color/m3e_surface_container_high</item>
+        <item name="meetubeNavItemBackground">@drawable/m3e_nav_item</item>
+        <item name="meetubeNavLiquid">false</item>
+
+        <!-- M3 Expressive sheets, snackbars, buttons -->
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.MeeTube.M3Expressive.BottomSheetDialog</item>
+        <item name="snackbarStyle">@style/Widget.MeeTube.M3Expressive.Snackbar</item>
+        <item name="snackbarButtonStyle">@style/Widget.MeeTube.M3Expressive.Snackbar.Action</item>
+    </style>
+
+    <!--
+      Applied immediately after ThemeOverlay.Material3Expressive.DynamicColors.DayNight on Android 12+
+      so MeeTube's sheet/background invariants and meetubeAccent stay synced with the wallpaper palette.
+    -->
+    <style name="ThemeOverlay.MeeTube.M3Expressive.PostDynamic" parent="">
+        <item name="meetubeAccent">?attr/colorPrimary</item>
+        <item name="meetubeAccentDeep">?attr/colorPrimary</item>
+        <item name="colorAccent">?attr/colorPrimary</item>
+        <item name="colorControlActivated">?attr/colorPrimary</item>
+        <item name="android:colorBackground">?attr/colorSurfaceContainerLowest</item>
+        <item name="android:windowBackground">?attr/colorSurfaceContainerLowest</item>
+        <item name="meetubeNavTint">?attr/colorSurfaceContainerHigh</item>
+        <item name="meetubeNavItemBackground">@drawable/m3e_nav_item</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.MeeTube.M3Expressive.BottomSheetDialog</item>
+        <item name="snackbarStyle">@style/Widget.MeeTube.M3Expressive.Snackbar</item>
+        <item name="snackbarButtonStyle">@style/Widget.MeeTube.M3Expressive.Snackbar.Action</item>
+        <item name="android:selectableItemBackground">@drawable/m3e_ripple</item>
+        <item name="selectableItemBackground">@drawable/m3e_ripple</item>
+        <item name="android:selectableItemBackgroundBorderless">@drawable/m3e_ripple_round</item>
+        <item name="selectableItemBackgroundBorderless">@drawable/m3e_ripple_round</item>
+    </style>
+
+    <style name="ThemeOverlay.MeeTube.M3Expressive.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.MeeTube.M3Expressive.BottomSheet</item>
+        <item name="elevationOverlayEnabled">false</item>
+    </style>
+
+    <style name="Widget.MeeTube.M3Expressive.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">?attr/colorSurfaceContainerLow</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.NewTube.BottomSheet</item>
+        <item name="shouldRemoveExpandedCorners">false</item>
+        <item name="android:maxWidth">@dimen/meetube_sheet_max_width</item>
+    </style>
+
+    <style name="Widget.MeeTube.M3Expressive.Snackbar" parent="Widget.Material3.Snackbar">
+        <item name="shapeAppearance">@style/ShapeAppearance.MeeTube.M3Expressive.Snackbar</item>
+        <item name="backgroundTint">?attr/colorSurfaceInverse</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <style name="Widget.MeeTube.M3Expressive.Snackbar.Action" parent="Widget.Material3Expressive.Button.TextButton.Snackbar">
+        <item name="android:textColor">?attr/colorPrimaryInverse</item>
+        <item name="android:fontFamily">?attr/appFontMedium</item>
+    </style>
+
+    <style name="ShapeAppearance.MeeTube.M3Expressive.Snackbar" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">24dp</item>
+    </style>
+</resources>

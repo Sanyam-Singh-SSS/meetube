@@ -34,6 +34,8 @@ public class GlassSlider extends SeekBar {
 
     private final float mDp;
     private final boolean mSimple;
+    /** MEETUBE(m3 expressive): 16dp tonal track, 4x40dp vertical pill handle, stop dot, zero shadow. */
+    private final boolean mM3e;
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mShadow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF mRect = new RectF();
@@ -57,9 +59,15 @@ public class GlassSlider extends SeekBar {
         super(context, attrs);
         setLayoutDirection(LAYOUT_DIRECTION_LTR); // drawn by hand from the left; its touches must agree
         mDp = getResources().getDisplayMetrics().density;
-        mSimple = NavLens.lowEnd(context);
-        mRail = ContextCompat.getColor(context, R.color.meetube_switch_off);
-        mFill = ContextCompat.getColor(context, R.color.meetube_accent);
+        mM3e = M3Expressive.isOn(context);
+        mSimple = !mM3e && NavLens.lowEnd(context);
+        if (mM3e) {
+            mRail = M3Expressive.secondaryContainer(context);
+            mFill = M3Expressive.primary(context);
+        } else {
+            mRail = ContextCompat.getColor(context, R.color.meetube_switch_off);
+            mFill = ContextCompat.getColor(context, R.color.meetube_accent);
+        }
         setBackground(null);
         setThumb(new ColorDrawable(Color.TRANSPARENT));
         setProgressDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -124,7 +132,6 @@ public class GlassSlider extends SeekBar {
         float cy = getHeight() / 2f;
         float railLeft = SIDE_ROOM * mDp - END_INSET * mDp;
         float railRight = width - railLeft;
-        float railH = RAIL_H * mDp;
         int min = android.os.Build.VERSION.SDK_INT >= 26 ? getMin() : 0; // #419: getMin is Android 8+, 0 before
         float span = Math.max(1, getMax() - min);
         float fraction = Math.max(0f, Math.min(1f, (getProgress() - min) / span));
@@ -136,12 +143,53 @@ public class GlassSlider extends SeekBar {
             mTarget = fraction;
         } else if (fraction != mTarget) {
             mTarget = fraction;
-            GlassSwitch.spring(mPositionSpring, fraction, GlassSwitch.DRAG);
+            if (mM3e) {
+                M3Expressive.spring(mPositionSpring, fraction,
+                        M3Expressive.FAST_SPATIAL_STIFFNESS, M3Expressive.DEFAULT_SPATIAL_DAMPING);
+            } else {
+                GlassSwitch.spring(mPositionSpring, fraction, GlassSwitch.DRAG);
+            }
         }
 
         float travel = width - 2 * SIDE_ROOM * mDp;
         float cx = SIDE_ROOM * mDp + travel * mPosition.getValue();
 
+        if (mM3e) {
+            float trackH = 16f * mDp;
+            float trackR = trackH / 2f;
+            float lift = Math.max(0f, Math.min(1f, mLift.getValue()));
+            float handleW = (4f - 1.2f * lift) * mDp;
+            float handleH = (38f + 4f * lift) * mDp;
+            float gap = (handleW / 2f) + 6f * mDp;
+            float alphaScale = isEnabled() ? 1f : 0.38f;
+            // Active track (left of handle)
+            if (cx - gap > railLeft) {
+                mPaint.setStyle(Paint.Style.FILL);
+                mPaint.setColor(withAlpha(mFill, alphaScale));
+                mRect.set(railLeft, cy - trackR, cx - gap, cy + trackR);
+                canvas.drawRoundRect(mRect, trackR, trackR, mPaint);
+            }
+            // Inactive track (right of handle)
+            if (railRight > cx + gap) {
+                mPaint.setStyle(Paint.Style.FILL);
+                mPaint.setColor(withAlpha(mRail, alphaScale));
+                mRect.set(cx + gap, cy - trackR, railRight, cy + trackR);
+                canvas.drawRoundRect(mRect, trackR, trackR, mPaint);
+                // M3 Expressive end stop indicator dot
+                if (railRight - 6f * mDp > cx + gap + 3f * mDp) {
+                    mPaint.setColor(withAlpha(mFill, alphaScale));
+                    canvas.drawCircle(railRight - 6f * mDp, cy, 2f * mDp, mPaint);
+                }
+            }
+            // Tall vertical pill handle
+            mPaint.setStyle(Paint.Style.FILL);
+            mPaint.setColor(withAlpha(mFill, alphaScale));
+            mRect.set(cx - handleW / 2f, cy - handleH / 2f, cx + handleW / 2f, cy + handleH / 2f);
+            canvas.drawRoundRect(mRect, handleW / 2f, handleW / 2f, mPaint);
+            return;
+        }
+
+        float railH = RAIL_H * mDp;
         mPaint.setStyle(Paint.Style.FILL);
         mPaint.setColor(mRail);
         mRect.set(railLeft, cy - railH / 2f, railRight, cy + railH / 2f);
@@ -185,5 +233,10 @@ public class GlassSlider extends SeekBar {
             canvas.drawArc(mRect, 200, 80, false, mPaint);
             mPaint.setStyle(Paint.Style.FILL);
         }
+    }
+
+    private static int withAlpha(int color, float scale) {
+        return Color.argb(Math.round(Color.alpha(color) * Math.max(0f, Math.min(1f, scale))),
+                Color.red(color), Color.green(color), Color.blue(color));
     }
 }

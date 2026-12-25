@@ -59,6 +59,8 @@ public abstract class MobileActivity extends MotherActivity {
     private int mAccent = -1;
     /** MEETUBE(card style): the card style this screen's You and Settings cards were drawn in. */
     private int mCardStyle = -1;
+    /** MEETUBE(m3 expressive): the M3E / Dynamic Color state this screen's theme was given. */
+    private int mM3eKey = -1;
 
     @Override
     protected void onApplyThemeResource(Resources.Theme theme, int resid, boolean first) {
@@ -66,6 +68,7 @@ public abstract class MobileActivity extends MotherActivity {
         mLoader = Loader.current(this);
         mAccent = Accent.key(this);
         mCardStyle = AccentCard.style(this);
+        mM3eKey = M3Expressive.key(this);
         Loader.applyTo(this, theme);
     }
 
@@ -596,7 +599,7 @@ public abstract class MobileActivity extends MotherActivity {
         // MEETUBE(loader): Settings picked another loader while this screen was open. Not the
         // player: it keeps playing, and its spinner changes the next time it opens.
         if (mLoader != null && (!mLoader.equals(Loader.current(this)) || mAccent != Accent.key(this)
-                || mCardStyle != AccentCard.style(this)) && !mRecreating
+                || mCardStyle != AccentCard.style(this) || mM3eKey != M3Expressive.key(this)) && !mRecreating
                 && !(this instanceof com.newtube.mobile.ui.playback.MobilePlaybackActivity)) {
             mRecreating = true;
             recreate();

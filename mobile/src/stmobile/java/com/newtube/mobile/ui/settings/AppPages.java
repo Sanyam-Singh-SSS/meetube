@@ -209,6 +209,20 @@ public final class AppPages {
                 () -> com.newtube.mobile.ui.common.Glass.solidPref(context),
                 on -> com.newtube.mobile.ui.common.Glass.setSolidPref(context, on)).needsRestart(), Tiles.SOLID));
 
+        // MEETUBE(m3 expressive): tonal M3E surfaces, ripples, expressive controls, zero blur overhead.
+        rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_m3e),
+                context.getString(R.string.mobile_settings_m3e_summary),
+                () -> com.newtube.mobile.ui.common.M3Expressive.isOn(context),
+                on -> com.newtube.mobile.ui.common.M3Expressive.setOn(context, on)).needsRestart());
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+                && com.newtube.mobile.ui.common.M3Expressive.isOn(context)) {
+            rows.add(SettingsRow.toggle(context.getString(R.string.mobile_settings_m3e_dynamic),
+                    context.getString(R.string.mobile_settings_m3e_dynamic_summary),
+                    () -> com.newtube.mobile.ui.common.M3Expressive.dynamicColorPref(context),
+                    on -> com.newtube.mobile.ui.common.M3Expressive.setDynamicColor(context, on)).needsRestart());
+        }
+
         rows.add(Tiles.of(SettingsRow.<Integer>choice(context.getString(R.string.mobile_theme))
                 .option(context.getString(R.string.mobile_theme_system), ThemeMode.SYSTEM)
                 .option(context.getString(R.string.mobile_theme_light), ThemeMode.LIGHT)

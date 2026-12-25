@@ -73,15 +73,34 @@ public final class AccentCard extends Drawable {
         this(context, style(context));
     }
 
+    private final boolean mM3e;
+
     public AccentCard(Context context, int style) {
         mStyle = style;
+        mM3e = M3Expressive.isOn(context);
         mLightTheme = ThemeMode.isLight(context);
         int index = Accent.index(context);
-        mAccent = Accent.START[index];
+        mAccent = mM3e ? M3Expressive.primary(context) : Accent.START[index];
         mAccentEnd = Accent.END[index] != 0 ? Accent.END[index] : mAccent;
         mDp = context.getResources().getDisplayMetrics().density;
-        mRadius = 26 * mDp;
+        mRadius = (mM3e ? 24 : 26) * mDp;
         mRim = mStyle == MINIMAL ? 0.8f * mDp : mDp;
+        if (mM3e) {
+            // Single-pass tonal M3 Expressive container: zero radial glow shaders, zero blur cost.
+            mFill.setColor(style == YOU_GLASS
+                    ? M3Expressive.surfaceContainerHigh(context)
+                    : M3Expressive.surfaceContainer(context));
+            for (Paint edge : new Paint[]{mEdge, mEdge2}) {
+                edge.setStyle(Paint.Style.STROKE);
+                edge.setStrokeWidth(mRim);
+            }
+            mEdge.setColor(0);
+            mEdge2.setColor(0);
+            mLight.setColor(0);
+            mLight2.setColor(0);
+            mLine.setColor(0);
+            return;
+        }
         mFill.setColor(new int[]{ink(0x0A), 0, ink(0x0F), 0, ink(0x05), ink(0x09), ink(0x0C), 0}[mStyle]);
         for (Paint edge : new Paint[]{mEdge, mEdge2}) {
             edge.setStyle(Paint.Style.STROKE);
@@ -120,6 +139,9 @@ public final class AccentCard extends Drawable {
     @Override
     protected void onBoundsChange(@NonNull Rect b) {
         mBox.set(b.left + mRim / 2, b.top + mRim / 2, b.right - mRim / 2, b.bottom - mRim / 2);
+        if (mM3e) {
+            return;
+        }
         float w = b.width();
         float dp = mDp;
         switch (mStyle) {

@@ -64,6 +64,7 @@ public final class Loader {
             theme.applyStyle(overlay, true);
         }
         Accent.applyTo(context, theme); // MEETUBE(accent): the same two call sites
+        M3Expressive.applyTo(context, theme); // MEETUBE(m3 expressive): tonal M3E + optional Dynamic Color
         YouTubeMode.applyTo(context, theme); // MEETUBE(youtube mode): and here
         Glass.applyTo(theme); // MEETUBE(issue #740): and here
         AppFont.applyTo(context, theme); // MEETUBE(font): and here

@@ -59,11 +59,17 @@ public class GlassSwitch extends SwitchMaterial {
     private final float mDp;
     /** An old or weak phone: a plain flat switch, no lens, no shadow, no offscreen layer. */
     private final boolean mSimple;
+    /** MEETUBE(m3 expressive): 52x32 M3E switch with morphing thumb, checkmark, zero shadow blur. */
+    private final boolean mM3e;
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mShadow = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final RectF mRect = new RectF();
+    private final RectF mRect = new RectF();
     private final int mOn;
     private final int mOff;
+    private final int mM3eOutline;
+    private final int mM3eThumbOff;
+    private final int mM3eThumbOn;
+    private final int mM3eCheck;
     private final int mSlop;
 
     private final FloatValueHolder mPosition = new FloatValueHolder(0f);
@@ -100,10 +106,24 @@ public class GlassSwitch extends SwitchMaterial {
     private GlassSwitch(Context context, AttributeSet attrs, float scale) {
         super(context, attrs);
         mDp = getResources().getDisplayMetrics().density * scale;
-        mSimple = NavLens.lowEnd(context);
+        mM3e = M3Expressive.isOn(context);
+        mSimple = !mM3e && NavLens.lowEnd(context);
         mSlop = ViewConfiguration.get(context).getScaledTouchSlop();
-        mOn = ContextCompat.getColor(context, R.color.meetube_accent);
-        mOff = ContextCompat.getColor(context, R.color.meetube_switch_off);
+        if (mM3e) {
+            mOn = M3Expressive.primary(context);
+            mOff = M3Expressive.surfaceContainerHighest(context);
+            mM3eOutline = M3Expressive.outline(context);
+            mM3eThumbOff = M3Expressive.outline(context);
+            mM3eThumbOn = M3Expressive.onPrimary(context);
+            mM3eCheck = mOn;
+        } else {
+            mOn = ContextCompat.getColor(context, R.color.meetube_accent);
+            mOff = ContextCompat.getColor(context, R.color.meetube_switch_off);
+            mM3eOutline = 0;
+            mM3eThumbOff = 0;
+            mM3eThumbOn = 0;
+            mM3eCheck = 0;
+        }
         setThumbDrawable(new ColorDrawable(Color.TRANSPARENT));
         setTrackDrawable(new ColorDrawable(Color.TRANSPARENT));
         setBackground(null);
@@ -154,7 +174,7 @@ public class GlassSwitch extends SwitchMaterial {
         spring.setSpring(new SpringForce(rest));
         spring.setMinimumVisibleChange(0.001f);
         spring.addUpdateListener((a, value, velocity) -> {
-            if (feedsJelly && !mSimple) {
+            if (feedsJelly && !mSimple && !mM3e) {
                 spring(mJellySpring, (float) (JELLY_MAX * Math.tanh(Math.abs(velocity) / JELLY_SPEED)), JELLY);
             }
             invalidate();
@@ -265,6 +285,13 @@ public class GlassSwitch extends SwitchMaterial {
     }
 
     private void settleTo(boolean on) {
+        if (mM3e) {
+            M3Expressive.spring(mPositionSpring, on ? 1f : 0f,
+                    M3Expressive.FAST_SPATIAL_STIFFNESS, M3Expressive.FAST_SPATIAL_DAMPING);
+            M3Expressive.spring(mColorSpring, on ? 1f : 0f,
+                    M3Expressive.FAST_EFFECTS_STIFFNESS, M3Expressive.FAST_EFFECTS_DAMPING);
+            return;
+        }
         spring(mPositionSpring, on ? 1f : 0f, SNAP);
         spring(mColorSpring, on ? 1f : 0f, FADE);
     }
@@ -327,6 +354,10 @@ public class GlassSwitch extends SwitchMaterial {
 
     @Override
     protected void onDraw(Canvas canvas) {
+        if (mM3e) {
+            drawM3e(canvas);
+            return;
+        }
         float w = TRACK_W * mDp;
         float h = TRACK_H * mDp;
         float left = getPaddingLeft() + SIDE_ROOM * mDp;
@@ -387,6 +418,69 @@ public class GlassSwitch extends SwitchMaterial {
             canvas.drawArc(mRect, 200, 80, false, mPaint);
             mPaint.setStyle(Paint.Style.FILL);
         }
+    }
+
+    /** Authentic Material 3 Expressive switch (52x32dp pill, morphing 16/24/28dp thumb, checkmark, zero shadow blur). */
+    private void drawM3e(Canvas canvas) {
+        float w = 52f * mDp;
+        float h = 32f * mDp;
+        float left = getPaddingLeft() + (getWidth() - getPaddingLeft() - getPaddingRight() - w) / 2f;
+        float top = getPaddingTop() + (getHeight() - getPaddingTop() - getPaddingBottom() - h) / 2f;
+        float color = Math.max(0f, Math.min(1f, mColor.getValue()));
+        float pos = Math.max(0f, Math.min(1f, mPosition.getValue()));
+        float lift = Math.max(0f, Math.min(1f, mLift.getValue()));
+        int track = blend(mOff, mOn, color);
+        float alpha = isEnabled() ? 1f : 0.38f;
+
+        // Track fill
+        mPaint.setStyle(Paint.Style.FILL);
+        mPaint.setColor(scaleAlpha(track, alpha));
+        mRect.set(left, top, left + w, top + h);
+        canvas.drawRoundRect(mRect, h / 2f, h / 2f, mPaint);
+
+        // 2dp outline fades out as switch turns on
+        if (color < 0.99f) {
+            float stroke = 2f * mDp;
+            mPaint.setStyle(Paint.Style.STROKE);
+            mPaint.setStrokeWidth(stroke);
+            mPaint.setColor(scaleAlpha(mM3eOutline, (1f - color) * alpha));
+            mRect.inset(stroke / 2f, stroke / 2f);
+            canvas.drawRoundRect(mRect, mRect.height() / 2f, mRect.height() / 2f, mPaint);
+        }
+
+        // Thumb morphs: 16dp (off) -> 24dp (on) -> 28dp (pressed)
+        float diameter = (16f + 8f * pos + (28f - (16f + 8f * pos)) * lift) * mDp;
+        float cx = left + (16f + 20f * pos) * mDp;
+        float cy = top + h / 2f;
+        int thumbColor = blend(mM3eThumbOff, mM3eThumbOn, color);
+        mPaint.setStyle(Paint.Style.FILL);
+        mPaint.setColor(scaleAlpha(thumbColor, alpha));
+        canvas.drawCircle(cx, cy, diameter / 2f, mPaint);
+
+        // Subtle pressed halo (M3 state layer, zero shadow blur)
+        if (lift > 0.01f) {
+            mPaint.setColor(scaleAlpha(mOn, 0.14f * lift));
+            canvas.drawCircle(cx, cy, 20f * mDp * lift, mPaint);
+        }
+
+        // Crisp checkmark inside the on thumb
+        if (color > 0.25f) {
+            float checkAlpha = Math.min(1f, (color - 0.25f) / 0.5f) * alpha;
+            float s = (diameter / (24f * mDp)) * 5.2f * mDp;
+            mPaint.setStyle(Paint.Style.STROKE);
+            mPaint.setStrokeCap(Paint.Cap.ROUND);
+            mPaint.setStrokeJoin(Paint.Join.ROUND);
+            mPaint.setStrokeWidth(Math.max(1.5f, 2.0f * mDp));
+            mPaint.setColor(scaleAlpha(mM3eCheck, checkAlpha));
+            canvas.drawLine(cx - s * 0.9f, cy + s * 0.05f, cx - s * 0.2f, cy + s * 0.72f, mPaint);
+            canvas.drawLine(cx - s * 0.2f, cy + s * 0.72f, cx + s * 0.95f, cy - s * 0.6f, mPaint);
+            mPaint.setStyle(Paint.Style.FILL);
+        }
+    }
+
+    private static int scaleAlpha(int color, float scale) {
+        return Color.argb(Math.round(Color.alpha(color) * Math.max(0f, Math.min(1f, scale))),
+                Color.red(color), Color.green(color), Color.blue(color));
     }
 
     private static int blend(int from, int to, float t) {
