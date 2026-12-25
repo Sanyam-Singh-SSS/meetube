@@ -13000,7 +13000,12 @@ public class MobilePlaybackActivity extends MobileActivity
 
         // MEETUBE(issue #85): the rungs this phone's decoder reports beyond it (a 2160p60 on a 2K30
         // decoder), which YouTube offers anyway - each in its place by size and frame rate.
-        // A rung already offered in a playable codec is not repeated.
+        // When a preferred codec is set (e.g. H.264) and a rung's supported track is another codec
+        // (e.g. 720p60 AV1 via software decode), prefer the beyond-decoder preferred-codec track
+        // (e.g. 720p60 H.264) so the menu matches what Auto selects and what tapping pins.
+        String preferredMime = com.newtube.mobile.player.VideoCodec.mime(
+                com.newtube.mobile.player.VideoCodec.get(this));
+        java.util.HashSet<String> beyondLabels = new java.util.HashSet<>();
         java.util.ArrayDeque<java.util.Map.Entry<String, FormatItem>> beyond = new java.util.ArrayDeque<>();
         List<FormatItem> beyondFormats = mExoPlayerController != null
                 ? mExoPlayerController.getVideoFormatsBeyondDecoder() : null;
@@ -13008,7 +13013,19 @@ public class MobilePlaybackActivity extends MobileActivity
             java.util.LinkedHashMap<String, FormatItem> beyondRungs = new java.util.LinkedHashMap<>();
             for (FormatItem item : beyondFormats) {
                 String label = item.getHeight() > 0 ? qualityLabel(item) : null;
-                if (label == null || rungs.containsKey(label)) {
+                if (label == null) {
+                    continue;
+                }
+                FormatItem existing = rungs.get(label);
+                if (existing != null) {
+                    if (preferredMime != null && !beyondLabels.contains(label)
+                            && !matchesMime(existing, preferredMime) && matchesMime(item, preferredMime)) {
+                        rungs.put(label, item);
+                        beyondLabels.add(label);
+                        if (!autoActive && item.isSelected()) {
+                            selectedRung = label;
+                        }
+                    }
                     continue;
                 }
                 if (!beyondRungs.containsKey(label)) {
@@ -13039,7 +13056,7 @@ public class MobilePlaybackActivity extends MobileActivity
             while (!beyond.isEmpty() && isRungAbove(beyond.peek().getValue(), rung.getValue())) {
                 addRungRow(qualityList, dialog, openedForId, beyond.poll(), selectedRung, true);
             }
-            addRungRow(qualityList, dialog, openedForId, rung, selectedRung, false);
+            addRungRow(qualityList, dialog, openedForId, rung, selectedRung, beyondLabels.contains(rung.getKey()));
         }
         while (!beyond.isEmpty()) {
             addRungRow(qualityList, dialog, openedForId, beyond.poll(), selectedRung, true);
@@ -16901,19 +16918,6 @@ public class MobilePlaybackActivity extends MobileActivity
         private static String fingerprint(byte[] value) {
             try {
                 java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
-                byte[] hash = digest.digest(value);
-                StringBuilder result = new StringBuilder(10);
-                for (int i = 0; i < 5; i++) {
-                    result.append(String.format(Locale.US, "%02x", hash[i] & 0xff));
-                }
-                return result.toString();
-            } catch (java.security.NoSuchAlgorithmException e) {
-                return Integer.toHexString(java.util.Arrays.hashCode(value));
-            }
-        }
-    }
-}
-ty.MessageDigest.getInstance("SHA-256");
                 byte[] hash = digest.digest(value);
                 StringBuilder result = new StringBuilder(10);
                 for (int i = 0; i < 5; i++) {
