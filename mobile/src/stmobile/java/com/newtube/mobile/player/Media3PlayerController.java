@@ -1576,6 +1576,33 @@ public class Media3PlayerController implements Player.Listener {
         return mTrackAdapter != null ? mTrackAdapter.getSelectedFormat(TrackSelectorManager.RENDERER_INDEX_VIDEO) : null;
     }
 
+    /** Short summary of active video selection constraints when "Codec and bitrate" is enabled. */
+    @Nullable
+    public String getVideoSelectionSummary() {
+        if (mTrackSelector == null) {
+            return null;
+        }
+        DefaultTrackSelector.Parameters p = mTrackSelector.getParameters();
+        StringBuilder sb = new StringBuilder();
+        if (p.maxVideoHeight > 0 && p.maxVideoHeight < Integer.MAX_VALUE) {
+            int maxClass = VideoRung.classHeight(p.maxVideoWidth, p.maxVideoHeight);
+            sb.append("≤").append(maxClass > 0 ? maxClass : p.maxVideoHeight).append('p');
+        }
+        if (p.maxVideoFrameRate > 0 && p.maxVideoFrameRate < Integer.MAX_VALUE) {
+            sb.append('@').append(p.maxVideoFrameRate - 1);
+        }
+        if (!p.preferredVideoMimeTypes.isEmpty()) {
+            String mime = p.preferredVideoMimeTypes.get(0);
+            if (sb.length() > 0) sb.append(" · ");
+            sb.append(androidx.media3.common.MimeTypes.VIDEO_H264.equals(mime) ? "H.264"
+                    : androidx.media3.common.MimeTypes.VIDEO_AV1.equals(mime) ? "AV1"
+                    : androidx.media3.common.MimeTypes.VIDEO_VP9.equals(mime) ? "VP9" : mime);
+        }
+        if (sb.length() > 0) sb.append(" · ");
+        sb.append(p.forceHighestSupportedBitrate ? "force" : "abr");
+        return sb.toString();
+    }
+
     /**
      * MEETUBE(issue #35): the HDR setting, on a screen that can show HDR, puts YouTube's HDR streams
      * in the manifest (YouTubeMPDBuilder). Applies from the next video opened.

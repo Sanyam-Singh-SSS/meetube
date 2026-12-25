@@ -13028,7 +13028,7 @@ public class MobilePlaybackActivity extends MobileActivity
         String autoLabel = playing != null && playing.getHeight() > 0
                 ? getString(R.string.mobile_quality_auto_current, qualityLabel(playing))
                 : getString(R.string.mobile_quality_auto);
-        addQualityRow(qualityList, autoLabel, autoActive, () -> {
+        addQualityRow(qualityList, withAutoInfo(autoLabel, playerData), autoActive, () -> {
             // Back to the Settings quality (Auto under its ceiling).
             playerData.setTempVideoFormat(null);
             playerData.setVideoVideoFormat(null, null);
@@ -13070,6 +13070,29 @@ public class MobilePlaybackActivity extends MobileActivity
             playerData.setTempVideoFormat(null);
             playerData.setVideoVideoFormat(openedForId, item);
         });
+    }
+
+    /**
+     * Shows the active Auto constraints (e.g. {@code ≤1080p@60 · H.264 · force}) beside the Auto row
+     * when Settings > Video quality > Codec and bitrate is on, making it obvious if a temp/error-fixer
+     * cap, 30fps cap, or ABR mode caused a lower rung to be picked.
+     */
+    private CharSequence withAutoInfo(String label, PlayerData playerData) {
+        if (!com.newtube.mobile.ui.settings.PlayerPages.showFormatInfo(this)) {
+            return label;
+        }
+        String summary = mExoPlayerController != null ? mExoPlayerController.getVideoSelectionSummary() : null;
+        if (TextUtils.isEmpty(summary)) {
+            return label;
+        }
+        String extra = playerData.getTempVideoFormat() != null ? summary + " · temp" : summary;
+        android.text.SpannableStringBuilder text = new android.text.SpannableStringBuilder(label).append("   ");
+        int start = text.length();
+        text.append(extra);
+        int faint = androidx.core.graphics.ColorUtils.setAlphaComponent(getColor(R.color.mobile_color_on_surface), 0x99);
+        text.setSpan(new android.text.style.ForegroundColorSpan(faint), start, text.length(), 0);
+        text.setSpan(new android.text.style.RelativeSizeSpan(0.85f), start, text.length(), 0);
+        return text;
     }
 
     /**
