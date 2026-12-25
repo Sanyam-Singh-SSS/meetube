@@ -905,6 +905,7 @@ public class MobilePlaybackActivity extends MobileActivity
     /** Where a short comes from and goes to: this share of the screen's height below its place. */
     private static final float SHORT_LOW = 0.8f;
     private static final int SHORT_MOVE_MS = 420;
+    private static final int SHORT_EXIT_MS = 190;
     /** Where it is now, 0 (open) to {@link #SHORT_LOW}. */
     private float mShortLow;
     @Nullable
@@ -968,15 +969,20 @@ public class MobilePlaybackActivity extends MobileActivity
      * composed, never drawn again.
      */
     private void moveShort(float to, @Nullable Runnable done) {
+        moveShort(to, SHORT_MOVE_MS, done);
+    }
+
+    private void moveShort(float to, int durationMs, @Nullable Runnable done) {
         if (mShortMove != null) {
             mShortMove.cancel();
         }
         float from = mShortLow;
         boolean still = Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled();
         float[] t = {still ? 1f : 0f};
+        long maxDelta = durationMs < SHORT_MOVE_MS ? 60 : 20;
         android.animation.TimeAnimator move = new android.animation.TimeAnimator();
         move.setTimeListener((a, total, delta) -> {
-            t[0] = Math.min(1f, t[0] + Math.min(delta, 20) / (float) SHORT_MOVE_MS);
+            t[0] = Math.min(1f, t[0] + Math.min(delta, maxDelta) / (float) durationMs);
             // A spring that never overshoots: it eases off, then glides in (a plain fast-start curve
             // had the short halfway up in its first frame).
             float x = t[0] * 9.2f;
@@ -3808,7 +3814,7 @@ public class MobilePlaybackActivity extends MobileActivity
                     mShortsSlidingOut = true;
                     // The tab opens beneath first, then the short gives way straight to the card:
                     // no watch page between them (the player window is hidden until it is behind).
-                    com.newtube.mobile.ui.browse.MobileBrowseActivity.shortsClosing(() -> moveShort(SHORT_LOW, () -> {
+                    com.newtube.mobile.ui.browse.MobileBrowseActivity.shortsClosing(() -> moveShort(SHORT_LOW, SHORT_EXIT_MS, () -> {
                         mShortsSlidingOut = false;
                         if (!isFinishing() && !isDestroyed()) {
                             getWindow().getDecorView().setAlpha(0f);
@@ -3845,7 +3851,7 @@ public class MobilePlaybackActivity extends MobileActivity
                 return;
             }
             // the tab opens beneath, then the short sinks off it (issue #440)
-            com.newtube.mobile.ui.browse.MobileBrowseActivity.shortsClosing(() -> moveShort(SHORT_LOW, () -> {
+            com.newtube.mobile.ui.browse.MobileBrowseActivity.shortsClosing(() -> moveShort(SHORT_LOW, SHORT_EXIT_MS, () -> {
                 if (mPresenter != null) {
                     mPresenter.onFinish();
                 }

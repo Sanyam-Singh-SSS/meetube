@@ -545,8 +545,11 @@ public class Media3TrackAdapter {
                 if (within) {
                     sawAnyWithinLimit = true;
                 }
-                if (preferredMime != null
-                        && preferredMime.equals(androidx.media3.common.MimeTypes.getMediaMimeType(f.codecs))) {
+                String trackMime = androidx.media3.common.MimeTypes.getMediaMimeType(f.codecs);
+                if (trackMime == null) {
+                    trackMime = f.sampleMimeType;
+                }
+                if (preferredMime != null && preferredMime.equals(trackMime)) {
                     sawPreferredAtRung = true;
                     if (within) {
                         sawPreferredWithinLimit = true;
