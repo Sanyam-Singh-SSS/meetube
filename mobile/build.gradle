@@ -1,6 +1,7 @@
 apply from: gradle.ext.sharedModulesConstants
 
 apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.BuiltArtifactsLoader
@@ -141,6 +142,7 @@ android {
 
     buildFeatures {
         buildConfig = true
+        compose = true
     }
 
     // NEWTUBE(fdroid): no "Dependency metadata" block in the APK signing block. AGP adds it for
@@ -375,6 +377,21 @@ def registerEmbeddedArtProfile(variant) {
 
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
+
+    // Jetpack Compose + Material 3 Expressive (pure M3E, zero heavy blurs)
+    def composeBom = platform('androidx.compose:compose-bom:2026.08.00')
+    implementation composeBom
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.ui:ui-graphics'
+    implementation 'androidx.compose.ui:ui-tooling-preview'
+    implementation 'androidx.compose.animation:animation'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.material3:material3:1.5.0'
+    implementation 'androidx.compose.material:material-icons-extended'
+    implementation 'androidx.activity:activity-compose:' + activityXVersion
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:' + liveDataVersion
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:' + liveDataVersion
+    debugImplementation 'androidx.compose.ui:ui-tooling'
 
     implementation 'androidx.annotation:annotation:' + annotationXVersion
     implementation 'androidx.work:work-runtime:' + workVersion // MEETUBE(auto download): already common's, compiled against here
