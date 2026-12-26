@@ -1,4 +1,4 @@
-name: Build Compose M3E APK
+name: Build Signed Compose M3E Release APK
 
 on:
   push:
@@ -30,22 +30,41 @@ jobs:
         with:
           packages: "platform-tools"
 
-      - name: Build Debug APKs (side-by-side install)
+      - name: Decode keystore and signing config
+        env:
+          SIGNING_KEY_B64: ${{ secrets.SIGNING_KEY || secrets.KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.KEY_STORE_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS_VAL: ${{ secrets.ALIAS || secrets.KEY_ALIAS }}
+          KEY_PASS_VAL: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$SIGNING_KEY_B64" ]; then
+            echo "::error::Missing SIGNING_KEY or KEYSTORE_BASE64 secret"
+            exit 1
+          fi
+          echo "$SIGNING_KEY_B64" | tr -d '\n\r ' | base64 -d > "$RUNNER_TEMP/release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/release.jks"
+            echo "storePassword=$STORE_PASS"
+            echo "keyAlias=$KEY_ALIAS_VAL"
+            echo "keyPassword=$KEY_PASS_VAL"
+          } > keystore.properties
+
+      - name: Build Signed Release APKs
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :mobile:assembleStmobileDebug
+          ./gradlew --no-daemon :mobile:assembleStmobileRelease
 
       - name: Collect APKs
         run: |
           mkdir -p dist
-          cp mobile/build/outputs/renamed_apks/stmobileDebug/MeeTube_3.9.0_arm64-v8a.apk dist/MeeTube_3.9.0_compose-m3e_arm64-v8a.apk
-          cp mobile/build/outputs/renamed_apks/stmobileDebug/MeeTube_3.9.0_universal.apk dist/MeeTube_3.9.0_compose-m3e_universal.apk
+          cp mobile/build/outputs/renamed_apks/stmobileRelease/MeeTube_3.9.0_arm64-v8a.apk dist/MeeTube_3.9.0_compose-m3e_arm64-v8a.apk
+          cp mobile/build/outputs/renamed_apks/stmobileRelease/MeeTube_3.9.0_universal.apk dist/MeeTube_3.9.0_compose-m3e_universal.apk
           ls -lh dist/
 
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: meetube-compose-m3e-apks
+          name: meetube-compose-m3e-release-apks
           path: dist/*.apk
           if-no-files-found: error
 
@@ -56,10 +75,10 @@ jobs:
         run: |
           gh release delete "$TAG" --yes --cleanup-tag || true
           cat <<'EOF' > notes.md
-          ### MeeTube 3.9.0 — Jetpack Compose + Material 3 Expressive
+          ### MeeTube 3.9.0 — Jetpack Compose + Material 3 Expressive (Signed Release)
 
           Branched from `fix/quality-codec-surface` (`c018f18`).
-          Debug-signed (`.debug` package suffix) so it installs side-by-side without overwriting your main MeeTube install.
+          Signed with the repository's release keystore.
 
           **Preserved 100% untouched:**
           - `player/` (`Media3PlayerController`, `Media3TrackAdapter`, `VideoCodec`, `VideoRenderer`, `ShortsPeekPlayer`)
@@ -75,6 +94,6 @@ jobs:
           EOF
           gh release create "$TAG" dist/*.apk \
             --prerelease \
-            --title "MeeTube 3.9.0 Compose Material 3 Expressive" \
+            --title "MeeTube 3.9.0 Compose Material 3 Expressive (Signed Release)" \
             --notes-file notes.md \
             --target "$GITHUB_SHA"
