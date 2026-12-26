@@ -17,8 +17,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -333,7 +333,7 @@ private fun ThumbnailBadges(
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.PlaylistPlay,
+                    imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(14.dp),

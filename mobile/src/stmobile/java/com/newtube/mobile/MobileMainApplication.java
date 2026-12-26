@@ -25,6 +25,9 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.main.MainApplication;
 import com.liskovsoft.youtubeapi.app.AppServiceIntCached;
 import com.liskovsoft.youtubeapi.service.YouTubeMediaItemService;
 import com.liskovsoft.youtubeapi.videoinfo.V2.VideoInfoService;
+import com.newtube.mobile.compose.browse.MeeTubeComposeBrowseActivity;
+import com.newtube.mobile.compose.channel.MeeTubeComposeChannelActivity;
+import com.newtube.mobile.compose.search.MeeTubeComposeSearchActivity;
 import com.newtube.mobile.ui.adddevice.MobileAddDeviceActivity;
 import com.newtube.mobile.ui.browse.MobileBrowseActivity;
 import com.newtube.mobile.ui.channel.MobileChannelActivity;
@@ -1091,20 +1094,19 @@ public class MobileMainApplication extends MainApplication {
         // the touch screens. Every other View->Activity mapping from
         // MainApplication.setupViewManager() (Search, Channel, AppDialog, SignIn, ...)
         // is left intact for later waves.
-        viewManager.register(BrowseView.class, MobileBrowseActivity.class);
-        viewManager.register(PlaybackView.class, MobilePlaybackActivity.class, MobileBrowseActivity.class);
-        viewManager.register(AppDialogView.class, MobileAppDialogActivity.class, MobileBrowseActivity.class);
+        viewManager.register(BrowseView.class, MeeTubeComposeBrowseActivity.class);
+        viewManager.register(PlaybackView.class, MobilePlaybackActivity.class, MeeTubeComposeBrowseActivity.class);
+        viewManager.register(AppDialogView.class, MobileAppDialogActivity.class, MeeTubeComposeBrowseActivity.class);
 
         // Wave 4a: list/channel destinations (e.g. tapping a MIX/CHART/playlist on Home, or
         // "Open channel" from a context menu) - re-point the ChannelUploads/Channel mappings at
         // the touch screens, otherwise they'd still resolve to the inherited Leanback Activities.
-        viewManager.register(ChannelUploadsView.class, MobileChannelUploadsActivity.class, MobileBrowseActivity.class);
-        viewManager.register(ChannelView.class, MobileChannelActivity.class, MobileBrowseActivity.class);
+        viewManager.register(ChannelUploadsView.class, MobileChannelUploadsActivity.class, MeeTubeComposeBrowseActivity.class);
+        viewManager.register(ChannelView.class, MeeTubeComposeChannelActivity.class, MeeTubeComposeBrowseActivity.class);
 
         // Wave 4b: touch Search screen. Re-point the SearchView mapping (parent = Home) at the
-        // touch MobileSearchActivity, otherwise SearchPresenter.startSearch() / the Home search
-        // icon would still launch the Leanback SearchTagsActivity on a touch phone.
-        viewManager.register(SearchView.class, MobileSearchActivity.class, MobileBrowseActivity.class);
+        // Compose Material 3 Expressive Search screen.
+        viewManager.register(SearchView.class, MeeTubeComposeSearchActivity.class, MeeTubeComposeBrowseActivity.class);
 
         // Wave 5: touch device-code sign-in screen (ARCHITECTURE.md section 7). Re-point the
         // SignInView mapping (parent = Home, mirroring TV's
@@ -1113,22 +1115,22 @@ public class MobileMainApplication extends MainApplication {
         // ViewManager.startView(SignInView.class)) would still launch the Leanback GuidedStep
         // SignInActivity on a touch phone. The auth backend (YTSignInPresenter / SignInService /
         // token storage) is reused unchanged - only the View is re-skinned.
-        viewManager.register(SignInView.class, MobileSignInActivity.class, MobileBrowseActivity.class);
+        viewManager.register(SignInView.class, MobileSignInActivity.class, MeeTubeComposeBrowseActivity.class);
 
         // Parity gaps: re-point the two remaining inherited Leanback screens at touch equivalents.
         //  * WebBrowserView (About / SponsorBlock / DeArrow "open link"): the TV WebBrowserActivity
         //    shows an in-app QR web page; MobileWebBrowserActivity hands the URL to the device browser.
         //  * AddDeviceView (Settings -> Remote control pairing): the TV AddDeviceActivity is a
         //    GuidedStep; MobileAddDeviceActivity is a touch pairing-code screen.
-        viewManager.register(WebBrowserView.class, MobileWebBrowserActivity.class, MobileBrowseActivity.class);
-        viewManager.register(AddDeviceView.class, MobileAddDeviceActivity.class, MobileBrowseActivity.class);
+        viewManager.register(WebBrowserView.class, MobileWebBrowserActivity.class, MeeTubeComposeBrowseActivity.class);
+        viewManager.register(AddDeviceView.class, MobileAddDeviceActivity.class, MeeTubeComposeBrowseActivity.class);
 
         // Phone Settings (issue #2): opened directly, not through a presenter's view; the mapping
         // only gives it Home as its parent - addTop() of a screen with no parent mapping clears
         // ViewManager's stack, and Back from Settings then left the app.
-        viewManager.register(MobileSettingsActivity.class, MobileSettingsActivity.class, MobileBrowseActivity.class);
+        viewManager.register(MobileSettingsActivity.class, MobileSettingsActivity.class, MeeTubeComposeBrowseActivity.class);
 
-        viewManager.setRoot(MobileBrowseActivity.class);
+        viewManager.setRoot(MeeTubeComposeBrowseActivity.class);
     }
 
     /**

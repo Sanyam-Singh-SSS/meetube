@@ -5,9 +5,9 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Subscriptions
 import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material.icons.rounded.WatchLater
@@ -24,11 +24,11 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView
 import com.liskovsoft.smartyoutubetv2.common.misc.VideoDownloads
 import com.newtube.mobile.compose.components.ExpressiveChipItem
+import com.newtube.mobile.compose.settings.MeeTubeComposeSettingsActivity
 import com.newtube.mobile.compose.theme.MeeTubeTheme
 import com.newtube.mobile.ui.common.MobileActivity
 import com.newtube.mobile.ui.meetune.MeeTuneActivity
 import com.newtube.mobile.ui.notifications.MobileNotificationsActivity
-import com.newtube.mobile.ui.settings.MobileSettingsActivity
 
 /**
  * Pure Material 3 Expressive Compose Browse activity wired directly to MeeTube's
@@ -80,7 +80,7 @@ class MeeTubeComposeBrowseActivity : MobileActivity(), BrowseView {
                     },
                     onAccountClick = { YTSignInPresenter.instance(this).start() },
                     onSettingsClick = {
-                        startActivity(Intent(this, MobileSettingsActivity::class.java))
+                        startActivity(Intent(this, MeeTubeComposeSettingsActivity::class.java))
                     },
                     onOpenMeeTune = {
                         startActivity(Intent(this, MeeTuneActivity::class.java))
@@ -231,7 +231,7 @@ class MeeTubeComposeBrowseActivity : MobileActivity(), BrowseView {
         LibraryShortcutItem("history", "History", "Videos you've watched", Icons.Rounded.History, MediaGroup.TYPE_HISTORY),
         LibraryShortcutItem("downloads", "Downloads", "Saved offline videos", Icons.Rounded.Download, VideoDownloads.SECTION_ID),
         LibraryShortcutItem("subs", "Subscriptions", "Channels you follow", Icons.Rounded.Subscriptions, MediaGroup.TYPE_SUBSCRIPTIONS),
-        LibraryShortcutItem("playlists", "Playlists", "Your saved lists", Icons.Rounded.PlaylistPlay, MediaGroup.TYPE_USER_PLAYLISTS),
+        LibraryShortcutItem("playlists", "Playlists", "Your saved lists", Icons.AutoMirrored.Rounded.PlaylistPlay, MediaGroup.TYPE_USER_PLAYLISTS),
         LibraryShortcutItem("watch_later", "Watch later", null, Icons.Rounded.WatchLater, MediaGroup.TYPE_USER_PLAYLISTS),
         LibraryShortcutItem("liked", "Liked videos", null, Icons.Rounded.ThumbUp, MediaGroup.TYPE_USER_PLAYLISTS),
     )
