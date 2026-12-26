@@ -1,0 +1,80 @@
+name: Build Compose M3E APK
+
+on:
+  push:
+    branches:
+      - feat/compose-m3e
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-compose-m3e:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: "gradle"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools"
+
+      - name: Build Debug APKs (side-by-side install)
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :mobile:assembleStmobileDebug
+
+      - name: Collect APKs
+        run: |
+          mkdir -p dist
+          cp mobile/build/outputs/renamed_apks/stmobileDebug/MeeTube_3.9.0_arm64-v8a.apk dist/MeeTube_3.9.0_compose-m3e_arm64-v8a.apk
+          cp mobile/build/outputs/renamed_apks/stmobileDebug/MeeTube_3.9.0_universal.apk dist/MeeTube_3.9.0_compose-m3e_universal.apk
+          ls -lh dist/
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: meetube-compose-m3e-apks
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub Pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v3.9.0-compose-m3e
+        run: |
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          cat <<'EOF' > notes.md
+          ### MeeTube 3.9.0 — Jetpack Compose + Material 3 Expressive
+
+          Branched from `fix/quality-codec-surface` (`c018f18`).
+          Debug-signed (`.debug` package suffix) so it installs side-by-side without overwriting your main MeeTube install.
+
+          **Preserved 100% untouched:**
+          - `player/` (`Media3PlayerController`, `Media3TrackAdapter`, `VideoCodec`, `VideoRenderer`, `ShortsPeekPlayer`)
+          - `sabr-media3`, `downloads/`, `casting/`, `car/`, `notify/`, `update/`, `discord/`, `MediaServiceCore`, `SharedModules`
+          - Every quality, codec sorting, 720p/480p fallback, and `OMX.qcom` surface-swap fix
+
+          **New Material 3 Expressive UI:**
+          - Pure `MaterialExpressiveTheme` (`material3:1.5.0`, `compose-bom:2026.08.00`) with `MotionScheme.expressive()`
+          - Android 12+ dynamic wallpaper colors + `Accent` fallbacks + `ThemeMode` + all 12 `AppFont` families
+          - Zero heavy real-time blurs for smooth low-end performance
+          - Live Compose screens wired to real presenters: `MeeTubeComposeBrowseActivity`, `MeeTubeComposeSearchActivity`, `MeeTubeComposeChannelActivity`, `MeeTubeComposeSettingsActivity` (backed by real `SettingsPages`)
+          - Additional Compose M3E screens ready: `PlayerScreen`, `QualitySheet`, `ShortsScreen`, `MeeTuneScreen`/`NowPlayingScreen`, `NotificationsScreen`, `CodePairingScreen`, `UpdateScreen`, `AddDeviceScreen`, `AboutScreen`
+          EOF
+          gh release create "$TAG" dist/*.apk \
+            --prerelease \
+            --title "MeeTube 3.9.0 Compose Material 3 Expressive" \
+            --notes-file notes.md \
+            --target "$GITHUB_SHA"
